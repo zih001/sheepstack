@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Reorder one card on a GitHub project board: gh-board-move <PVTI_itemId> [PVTI_afterId]; no afterId = top.
+# Runs only updateProjectV2ItemPosition, so it can be allowed while other `gh api graphql` mutations still ask.
+# The project id comes from the card itself, so nothing is configured per board.
+set -euo pipefail
+id_re='^PVTI_[A-Za-z0-9_-]+$'
+[[ ${1:-} =~ $id_re ]] || { echo "usage: gh-board-move <PVTI_ itemId> [PVTI_ afterId]" >&2; exit 2; }
+[[ -z ${2:-} || $2 =~ $id_re ]] || { echo "bad afterId: $2" >&2; exit 2; }
+project=$(gh api graphql -f query='query($i:ID!){node(id:$i){...on ProjectV2Item{project{id}}}}' -f i="$1" --jq '.data.node.project.id')
+[[ -n $project ]] || { echo "no board card with id $1" >&2; exit 1; }
+args=(-f p="$project" -f i="$1")
+if [[ -n ${2:-} ]]; then
+  q='mutation($p:ID!,$i:ID!,$a:ID){updateProjectV2ItemPosition(input:{projectId:$p,itemId:$i,afterId:$a}){clientMutationId}}'
+  args+=(-f a="$2")
+else
+  q='mutation($p:ID!,$i:ID!){updateProjectV2ItemPosition(input:{projectId:$p,itemId:$i}){clientMutationId}}'
+fi
+gh api graphql -f query="$q" "${args[@]}" >/dev/null
+echo "moved $1${2:+ after $2}"

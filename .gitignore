@@ -1,0 +1,24 @@
+# Scratch and local work
+scratch/
+tmp/
+*.tmp
+*.log
+
+# Python (pack-scout's check.py)
+__pycache__/
+*.py[cod]
+.venv/
+
+# Local env and settings
+.env
+.env.*
+.claude/settings.local.json
+
+# OS and editors
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*~

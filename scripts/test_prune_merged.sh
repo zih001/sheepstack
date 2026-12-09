@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Tests for scripts/prune-merged.sh: stub gh reads $PRS, a bare repo is origin, two repos in one workspace.
+# Throwaway folders, no network. Linux and Git Bash: bash scripts/test_prune_merged.sh
+set -uo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+work="$(cd "$(mktemp -d)" && pwd)"
+trap 'rm -rf "$work"' EXIT
+pass=0; fail=0
+ok() { if eval "$1"; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL: $2"; fi; }
+
+ws="$work/ws"; repo="$ws/app"; other="$ws/tool"; t="$ws/app.wt"
+export HOME="$work/home" PATH="$work/bin:$PATH" PRS="$work/prs" CLAUDE_PROJECT_DIR="$repo"
+mkdir -p "$HOME" "$work/bin"
+printf '#!/bin/sh\n[ -f "$PRS" ] || exit 1\ncase "$*" in *open*) grep ^OPEN "$PRS" ;; *) grep ^MERGED "$PRS" ;; esac\nexit 0\n' > "$work/bin/gh"
+chmod +x "$work/bin/gh"
+G() { git -C "$repo" -c user.name=t -c user.email=t@t "$@"; }
+for r in "$repo" "$other"; do
+  git init -q "$r"; git -C "$r" -c user.name=t -c user.email=t@t commit -q --allow-empty -m init
+  git init -q --bare "$r.git"; git -C "$r" remote add origin "$r.git"; git -C "$r" push -q origin HEAD:main
+done
+mk() {   # $1 branch: a worktree in app.wt/ with one commit, pushed
+  G worktree add -q "$t/$1" -b "$1"
+  G -C "$t/$1" commit -q --allow-empty -m "$1"; G -C "$t/$1" push -q origin "$1"
+}
+for b in done edits ignored private recent unpushed reopened closed nested busy selfwt; do mk "$b"; done
+G worktree add -q "$work/outside" -b outside                     # a worktree outside app.wt/ goes too
+G branch -q nowt; G push -q origin nowt                          # merged branch with no worktree
+git -C "$other" branch -q merged2; git -C "$other" push -q origin merged2   # a second repo in the workspace
+git init -q --bare "$other-mirror.git"; git -C "$other" push -q "$other-mirror.git" merged2
+git -C "$other" remote set-url --push origin "$other-mirror.git"   # push URL differs: a mirror with the same tip
+oid() { G rev-parse "$1"; }
+{ for b in done edits ignored private recent unpushed reopened nowt nested busy outside selfwt; do echo "MERGED $b $(oid "$b")"; done
+  echo "MERGED merged2 $(git -C "$other" rev-parse merged2)"; echo "OPEN reopened x"; echo "CLOSED closed $(oid closed)"; } > "$PRS"
+echo x > "$t/edits/new.txt"                                     # untracked file
+printf 'scratch/\n.env\nprivate/\n' >> "$(G rev-parse --path-format=absolute --git-common-dir)/info/exclude"
+git init -q "$t/nested/scratch/clone"                           # a checkout in ignored scratch keeps it
+echo s > "$t/ignored/.env"; mkdir "$t/done/scratch"; echo x > "$t/done/scratch/a"   # .env keeps it, scratch goes
+mkdir "$t/private/private"; echo d > "$t/private/private/deck.txt"                  # ignored private data keeps it
+G -C "$t/unpushed" commit -q --allow-empty -m local               # not in the PR head
+find "$t" "$work/outside" -path '*/.git' -prune -o -exec touch -d '2 days ago' {} + ; echo x > "$t/recent/r.txt"; G -C "$t/recent" add r.txt
+G -C "$t/recent" commit -q -m r; G -C "$t/recent" push -q origin recent; sed -i "s/^MERGED recent .*/MERGED recent $(oid recent)/" "$PRS"
+
+out="$(bash "$here/prune-merged.sh" "$ws")"   # dry run removes nothing; Git Bash prints git's C:/ form for $wt
+ok '[ -d "$t/done" ] && grep -q "would run: git -C $repo worktree remove .*/app.wt/done$" <<< "$out"' "dry run: $out"
+
+(cd "$t/busy" && exec sleep 30) & sleeper=$!                     # a process inside keeps it
+CLAUDE_PROJECT_DIR="$t/selfwt" bash "$here/prune-merged.sh" --daily --yes "$ws"; kill $sleeper   # own worktree stays
+log="$HOME/.claude/sheepstack-prune.log"
+wt() { if [ "$2" = has ]; then ok "[ -d '$t/$1' ]" "worktree $1 removed"; else ok "[ ! -d '$t/$1' ]" "worktree $1 kept"; fi; }
+br() { if [ "$2" = has ]; then ok "G show-ref -q refs/heads/$1" "branch $1 removed"; else ok "! G show-ref -q refs/heads/$1" "branch $1 kept"; fi; }
+rb() { if [ "$2" = has ]; then ok "git -C '$repo.git' show-ref -q refs/heads/$1" "remote $1 removed"; else ok "! git -C '$repo.git' show-ref -q refs/heads/$1" "remote $1 kept"; fi; }
+wt done gone; br done gone; rb done gone; br nowt gone; rb nowt gone
+ok '[ ! -d "$work/outside" ]' "outside worktree kept"
+for b in edits ignored private recent unpushed reopened closed nested busy selfwt; do wt "$b" has; br "$b" has; done
+rb reopened has; rb closed has; rb unpushed gone                 # remote tip still equals the merged head
+ok '! git -C "$other" show-ref -q refs/heads/merged2' "second repo not pruned"
+ok 'git -C "$other-mirror.git" show-ref -q refs/heads/merged2' "mirror branch deleted though its PRs were never checked"
+ok 'G show-ref -q refs/heads/main || G show-ref -q refs/heads/master' "main checkout branch gone"
+for b in "ignored: !! .env" "private: !! private/" "recent: used in the last day" "busy: a process is running" "nested: holds a git checkout" "edits: ?? new.txt"; do
+  ok 'grep -q "kept $t/$b" "$log"' "log lacks: kept $b"
+done
+
+mk later; bash "$here/prune-merged.sh" --daily --yes "$ws"       # same day: does nothing
+ok 'grep -q "kept $t/recent" "$log"' "second run the same day rewrote the log"
+rm "$PRS" "$HOME/.claude"/sheepstack-prune.2*; bash "$here/prune-merged.sh" --daily --yes "$ws"   # gh fails: quiet skip
+ok '[ -d "$t/later" ] && grep -q "^prune-merged " "$log" && ! grep -q "^== " "$log"' "no-gh run: $(cat "$log")"
+
+echo "test_prune_merged: $pass passed, $fail failed"
+[ $fail = 0 ]

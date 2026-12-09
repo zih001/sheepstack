@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: mock-up
+tags: [trigger]
+execution:
+  prompt: "Mock up the shop screen for the game so I can see how it would look before we build it. Start now."
+  max_turns: 3
+  allowed_tools: [Read, Glob, Grep, Skill]
+graders:
+  - name: picked
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?mock-up"'

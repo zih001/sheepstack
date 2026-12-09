@@ -1,0 +1,7 @@
+{
+  "name": "sheepstack",
+  "version": "0.5.0",
+  "description": "Generic agentic-workflow skills: thin skills that call ponytail, pstack, thermos, Elephant Goldfish and unslop by name.",
+  "skills": "./skills/",
+  "hooks": "./hooks/hooks.json"
+}

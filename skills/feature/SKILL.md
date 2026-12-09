@@ -1,0 +1,19 @@
+---
+name: feature
+description: "Use when building a feature or any planned code change from an issue or spec. Entry point that chains deep-plan, pstack's feature playbook, ui-design, verify and review into one path, ending in a ready PR."
+---
+
+# feature
+
+Budget: before following any pack file, read sheepstack's `budget` skill (`../budget/SKILL.md` from this skill). Its limits win over the pack's.
+
+The pstack playbooks below are in its `poteto-mode` folder: open them with `pack-lookup`.
+
+1. **Read the acceptance list** in the issue or spec, and the project's `AGENTS.md`.
+2. **Plan.** Run `deep-plan` if the change spans more than one area or has no spec. Otherwise go straight to building.
+3. **Build.** Follow pstack's feature playbook, `playbooks/feature.md` in that folder: trace the subsystem, name the data shape, write the throughput checkpoint, build in small verified commits. Read pstack's `architect` (`../architect/SKILL.md` from that folder) before coding whenever the change crosses a function boundary, as the playbook's step 2 says, unless `deep-plan` already set the shape. Budget's subagent cap applies: if you can't spawn, own the diff yourself, as the playbook's step 4 allows. Skip `arena` and `interrogate` unless the owner asks. Keep to ponytail's rules for the smallest complete change: always on through its hook in Claude Code and in Codex once its hooks are trusted in `/hooks`; otherwise `$ponytail:ponytail`.
+4. **Look.** Run `ui-design` if the change alters how a screen looks.
+5. **Verify.** Run `verify`. It drives the real surface with the app's own verify skill, drafting one if the app has none, and attaches before and after evidence for anything a user sees.
+6. **Review.** Run `review` on the diff, fix the must-fix findings, then run `ship-pr` to open or join the batch PR as in pstack's `playbooks/opening-a-pr.md`, a draft until `ship-pr` step 5 marks it ready. If you're a worker, your `worker-kickoff` rules win.
+
+Reply with what you built, what you chose and why, and what you verified on the real surface.

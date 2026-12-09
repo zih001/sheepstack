@@ -1,0 +1,21 @@
+---
+name: art-paint
+description: "A step of game-art, not an entry point. Paints or repaints game art with an image model: studies the reference style from real examples, gets one hero image approved per theme, then paints families, variants and animation strips from that hero and throws out slop."
+---
+
+# art-paint
+
+Budget: before following any pack file, read sheepstack's `budget` skill (`../budget/SKILL.md` from this skill). Its limits win over the pack's.
+
+The method is gamedev's `create-game-assets` and, for strips, game-studio's `sprite-pipeline`. Find both with `pack-lookup`, read them, and run their scripts from there. This skill holds only the order and the rules they don't have.
+
+1. **Who paints.** Only an agent with an image tool paints. Codex has one built in, on the owner's subscription: read its `imagegen` skill and stay on its built-in mode. Never switch to an API key or a paid image service without the owner's yes. A lead without an image tool hands the painting to a Codex worker through `dispatch`, at the tier above its default when the look matters: the tier decides how good the prompts and the judging are, not how good the painter is.
+2. **Study the reference before the first prompt.** When the brief or the owner names a reference (a game, a painter's medium, a movement), go online and collect about ten well-regarded real examples per theme. Look at every one. Write what you see into the brief as concrete properties, as `create-game-assets` step 3 lists them: shape language, value structure, palette roles, materials, edges and brushwork, detail density. Add how its interface pieces are built, and what sets it apart from generic art in the same genre. Reference images stay in a git-ignored scratch folder. Never commit them, never feed them in as images to edit, and never reproduce a specific work, character, logo or text. A prompt may name the reference as its one style anchor.
+3. **Hero first.** Per theme, paint one small board that shows the look at its best: a piece, a frame, a texture and an icon. Paint three candidates, look at each against the study and step 4, keep the best, then change one thing at a time until it holds. The owner approves the hero. Record its path in the brief. Paint no full set before that.
+4. **Throw out slop.** Reject a candidate that shows any of these: the same detail everywhere with no resting area, plastic gradients, glow or bloom, symmetric filigree, muddy values, a painted-on checkerboard or paper that looks printed, near-letters, or a poster composition where a single asset was asked for. Say which tell killed each reject. The agent that painted a candidate never judges it: the lead, or a fresh subagent with read-only tools, opens each file and checks it against this list and the study.
+5. **Families from the hero.** Paint every other asset with the approved hero in view as the reference, never from the last output, so the set does not drift. One call per asset. Build each prompt from the blocks in `create-game-assets` ("Image-generation handoff") and state what must stay fixed. A variant set is the same asset again with "same layout, small hand-made differences". A second theme repaints the same shapes from that theme's hero.
+6. **Strips.** For an animation strip, follow `sprite-pipeline`: the whole strip in one request from one approved frame, then its normalize script.
+7. **Transparency.** Ask the image tool for a real transparent background and check the file has one (`create-game-assets`' `asset_report.py --require-alpha`). If it comes back solid, repaint on a flat colour that the subject does not use and put that colour in the row's `key`, so `art-bundle` cuts it out.
+8. **Hand over.** Copy each kept image into the bundle's `raw/` folder, then, from the bundle folder, run `asset_report.py --json` over all of `raw/` and save its output as the bundle's `report.json`. `art-bundle`'s check reads it as proof the checks ran on these exact files. On its manifest row record the prompt, the tool and the date. Say how many images you painted and what it cost in quota.
+
+Reply with the hero paths, the kept and rejected counts with the reasons, and the rows now ready for `art-bundle`.
