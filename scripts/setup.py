@@ -27,9 +27,11 @@ def source():
         sys.exit(f"can't read a GitHub owner/repo from this clone's origin ({url or 'none'}); clone sheepstack with git first")
     return m.group(1)
 
-# gh 2.103 has `--attach` for verify's screenshot comments (2.89 doesn't); git 2.5 added worktrees
-MINIMUMS = {"gh": (2, 103), "git": (2, 5)}
-UPGRADE = {"gh": "https://github.com/cli/cli#installation", "git": "https://git-scm.com/downloads"}
+# gh 2.103 has `--attach` for verify's screenshot comments (2.89 doesn't); git 2.5 added worktrees;
+# uv runs the art and mock-up scripts with their inline dependencies (optional: those skills say how to run without it)
+MINIMUMS = {"gh": (2, 103), "git": (2, 5), "uv": (0, 4)}
+UPGRADE = {"gh": "https://github.com/cli/cli#installation", "git": "https://git-scm.com/downloads",
+           "uv": "https://docs.astral.sh/uv/getting-started/installation/"}
 
 
 def version(text):
