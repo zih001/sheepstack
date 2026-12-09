@@ -1,0 +1,31 @@
+{
+  "_note": "Packs sheepstack reads by path (pack-lookup) and vets (pack-scout) but never installs. Kept out of the marketplace so plugin catalogs never offer them. Same entry shape as .claude-plugin/marketplace.json.",
+  "plugins": [
+    {
+      "name": "game-studio",
+      "description": "OpenAI's browser-game skills.",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/openai/plugins.git",
+        "path": "plugins/game-studio"
+      },
+      "strict": false,
+      "skills": [
+        "./skills/sprite-pipeline",
+        "./skills/game-ui-frontend"
+      ]
+    },
+    {
+      "name": "gamedev",
+      "description": "Game-dev agent skills.",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/gamedev-skills/awesome-gamedev-agent-skills.git"
+      },
+      "strict": false,
+      "skills": [
+        "./skills/disciplines/create-game-assets"
+      ]
+    }
+  ]
+}
