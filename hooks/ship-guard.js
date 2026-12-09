@@ -210,7 +210,9 @@ function check(input) {
   const create = /\bgh\s+pr\s+create\b/.test(bare) || createApi;
   const api = /repos\/([^/\s'"]+\/[^/\s'"]+)\/pulls\/(\d+)['"]?(\s|$)/.exec(bare);
   const ghEdit = /\bgh\s+pr\s+edit\b([^;&|\n]*)/.exec(bare);
-  const edit = /--body|\bbody[=@]|\s-[bF][\s=]|\s--input[\s=]/.test(bare) && (api ? { repo: api[1], n: api[2] } : ghEdit && selector(ghEdit[1], /^(--milestone|-m)$/));
+  // -b/-F/--body are body flags in gh pr edit only; in gh api, -F is a typed field for any key (state=closed).
+  const edit = api ? /\bbody[=@]|\s--input[\s=]/.test(bare) && { repo: api[1], n: api[2] }
+    : ghEdit && /--body|\s-[bF][\s=]/.test(ghEdit[1]) && selector(ghEdit[1], /^(--milestone|-m)$/);
   if (edit && !edit.n) return 'name the PR number or URL, so the ship guard can read its body.';
   if (!create && !edit) return null;
   const s = sent(cmd, cwd);
