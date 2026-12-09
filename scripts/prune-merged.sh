@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# prune-merged.sh: in every main git checkout of a workspace folder, remove the linked worktrees, local branches and
-# origin branches whose GitHub PR merged. setup.py runs it from a user-level SessionStart hook as `--daily --yes`.
+# prune-merged.sh: in every main git checkout of a workspace folder, remove the linked worktrees, plain clones in
+# ../<repo>.wt/, local branches and origin branches whose GitHub PR merged. setup.py runs it from a user-level
+# SessionStart hook as `--daily --yes`.
 #   prune-merged.sh [--yes] [--daily] [workspace]
 #   workspace  the folder that holds the sheepstack checkout by default; scans it and its direct subfolders
 #   --yes      do it (without it: a dry run that prints what it would do)
@@ -58,22 +59,31 @@ prune() {   # $1: a main checkout, pwd form
   done <<< "$prs"
   [ $YES = 1 ] && timeout 60 git -C "$MAIN" fetch -q --prune origin 2> /dev/null
   # a branch goes only when its PR merged, no open PR reuses the name, and its tip is in the PR head (nothing unpushed)
-  done_pr() { [ -n "${merged[$1]:-}" ] && [ -z "${open[$1]:-}" ] && git -C "$MAIN" merge-base --is-ancestor "$2" "${merged[$1]}" 2> /dev/null; }
-  git -C "$MAIN" worktree list --porcelain | awk '/^worktree /{w=substr($0,10)} /^branch refs\/heads\//{print substr($0,19) "\t" w}' |
-  while IFS=$'\t' read -r br wt; do
+  done_pr() { [ -n "${merged[$1]:-}" ] && [ -z "${open[$1]:-}" ] && git -C "${3:-$MAIN}" merge-base --is-ancestor "$2" "${merged[$1]}" 2> /dev/null; }
+  gone() {   # $1 a linked worktree or plain clone of $MAIN (git's path), $2 its branch: true when it can go; logs each hold
+    local wt="$1" p st
     # p is for compares only; git commands keep git's own path ($wt)
-    p="$(cd "$wt" 2> /dev/null && pwd)" || continue   # a missing worktree is left to worktree prune
-    [ "$p" = "$MAIN" ] || [ "$p" = "$self" ] && continue
-    done_pr "$br" "$(git -C "$wt" rev-parse HEAD)" || continue
+    p="$(cd "$wt" 2> /dev/null && pwd)" || return 1   # a missing worktree is left to worktree prune
+    [ "$p" = "$MAIN" ] || [ "$p" = "$self" ] && return 1
+    done_pr "$2" "$(git -C "$wt" rev-parse HEAD)" "$wt" || return 1
     # ignored build output and scratch go with it; any other ignored file (.env, private data) or edit keeps it
     st="$(git -C "$wt" status --short --ignored --untracked-files=normal 2>&1 | grep -Ev '^!! ((.*/)?(scratch|node_modules|target|build|out|dist|\.gradle|__pycache__)/)$')"
-    if [ -n "$st" ]; then echo "kept $p: $(head -1 <<< "$st")"; continue; fi
-    if [ -n "$(find "$wt" -mindepth 2 -name .git -print -quit 2>&1)" ]; then echo "kept $p: holds a git checkout"; continue; fi
+    if [ -n "$st" ]; then echo "kept $p: $(head -1 <<< "$st")"; return 1; fi
+    if [ -n "$(find "$wt" -mindepth 2 -name .git -print -quit 2>&1)" ]; then echo "kept $p: holds a git checkout"; return 1; fi
     if [ -n "$(find "$wt" -path "$wt/.git" -prune -o -newermt '-1 day' -print -quit 2>&1)" ]; then
-      echo "kept $p: used in the last day"; continue
+      echo "kept $p: used in the last day"; return 1
     fi
-    if busy "$p"; then echo "kept $p: a process is running in it"; continue; fi
-    do_ git -C "$MAIN" worktree remove "$wt"
+    if busy "$p"; then echo "kept $p: a process is running in it"; return 1; fi
+  }
+  git -C "$MAIN" worktree list --porcelain | awk '/^worktree /{w=substr($0,10)} /^branch refs\/heads\//{print substr($0,19) "\t" w}' |
+  while IFS=$'\t' read -r br wt; do
+    gone "$wt" "$br" && do_ git -C "$MAIN" worktree remove "$wt"
+  done
+  # plain clones in ../<repo>.wt/ (codex-worker makes them): same holds, and the clone must point at the same origin
+  [ -d "$MAIN.wt" ] && find "$MAIN.wt" -mindepth 1 -maxdepth 4 -type d -exec test -d '{}/.git' \; -print -prune |
+  while IFS= read -r c; do
+    [ "$(git -C "$c" remote get-url origin 2> /dev/null)" = "$origin" ] || continue
+    br="$(git -C "$c" symbolic-ref -q --short HEAD)" && gone "$c" "$br" && do_ rm -rf -- "$c"
   done
   [ $YES = 1 ] && git -C "$MAIN" worktree prune
   cur="$(git -C "$MAIN" symbolic-ref -q --short HEAD)"

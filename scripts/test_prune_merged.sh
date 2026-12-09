@@ -23,6 +23,11 @@ mk() {   # $1 branch: a worktree in app.wt/ with one commit, pushed
   G -C "$t/$1" commit -q --allow-empty -m "$1"; G -C "$t/$1" push -q origin "$1"
 }
 for b in done edits ignored private recent unpushed reopened closed nested busy selfwt; do mk "$b"; done
+cl() {   # $1 branch, $2 origin: a codex-worker plain clone in app.wt/claude/ with one commit, pushed
+  git clone -q -b main "$2" "$t/claude/$1"; git -C "$t/claude/$1" switch -q -c "$1"
+  git -C "$t/claude/$1" -c user.name=t -c user.email=t@t commit -q --allow-empty -m "$1"; git -C "$t/claude/$1" push -q origin "$1"
+}
+cl cdone "$repo.git"; cl cwip "$repo.git"; cl cother "$other.git"
 G worktree add -q "$work/outside" -b outside                     # a worktree outside app.wt/ goes too
 G branch -q nowt; G push -q origin nowt                          # merged branch with no worktree
 git -C "$other" branch -q merged2; git -C "$other" push -q origin merged2   # a second repo in the workspace
@@ -30,8 +35,10 @@ git init -q --bare "$other-mirror.git"; git -C "$other" push -q "$other-mirror.g
 git -C "$other" remote set-url --push origin "$other-mirror.git"   # push URL differs: a mirror with the same tip
 oid() { G rev-parse "$1"; }
 { for b in done edits ignored private recent unpushed reopened nowt nested busy outside selfwt; do echo "MERGED $b $(oid "$b")"; done
+  for c in cdone cwip cother; do echo "MERGED $c $(git -C "$t/claude/$c" rev-parse HEAD)"; done
   echo "MERGED merged2 $(git -C "$other" rev-parse merged2)"; echo "OPEN reopened x"; echo "CLOSED closed $(oid closed)"; } > "$PRS"
 echo x > "$t/edits/new.txt"                                     # untracked file
+echo x > "$t/claude/cwip/new.txt"                               # a clone with an untracked file keeps it
 printf 'scratch/\n.env\nprivate/\n' >> "$(G rev-parse --path-format=absolute --git-common-dir)/info/exclude"
 git init -q "$t/nested/scratch/clone"                           # a checkout in ignored scratch keeps it
 echo s > "$t/ignored/.env"; mkdir "$t/done/scratch"; echo x > "$t/done/scratch/a"   # .env keeps it, scratch goes
@@ -51,12 +58,14 @@ br() { if [ "$2" = has ]; then ok "G show-ref -q refs/heads/$1" "branch $1 remov
 rb() { if [ "$2" = has ]; then ok "git -C '$repo.git' show-ref -q refs/heads/$1" "remote $1 removed"; else ok "! git -C '$repo.git' show-ref -q refs/heads/$1" "remote $1 kept"; fi; }
 wt done gone; br done gone; rb done gone; br nowt gone; rb nowt gone
 ok '[ ! -d "$work/outside" ]' "outside worktree kept"
+ok '[ ! -d "$t/claude/cdone" ] && [ -d "$t/claude/cwip" ]' "merged clone kept, or clone with edits removed"
+ok '[ -d "$t/claude/cother" ]' "clone of another repo removed"
 for b in edits ignored private recent unpushed reopened closed nested busy selfwt; do wt "$b" has; br "$b" has; done
 rb reopened has; rb closed has; rb unpushed gone                 # remote tip still equals the merged head
 ok '! git -C "$other" show-ref -q refs/heads/merged2' "second repo not pruned"
 ok 'git -C "$other-mirror.git" show-ref -q refs/heads/merged2' "mirror branch deleted though its PRs were never checked"
 ok 'G show-ref -q refs/heads/main || G show-ref -q refs/heads/master' "main checkout branch gone"
-for b in "ignored: !! .env" "private: !! private/" "recent: used in the last day" "busy: a process is running" "nested: holds a git checkout" "edits: ?? new.txt"; do
+for b in "ignored: !! .env" "private: !! private/" "recent: used in the last day" "busy: a process is running" "nested: holds a git checkout" "edits: ?? new.txt" "claude/cwip: ?? new.txt"; do
   ok 'grep -q "kept $t/$b" "$log"' "log lacks: kept $b"
 done
 
