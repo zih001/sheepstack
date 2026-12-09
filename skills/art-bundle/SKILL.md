@@ -22,6 +22,6 @@ sheet.html      contact sheet on a light and a dark background
 2. **Build.** From a sheepstack checkout or the installed skill's folder: `uv run skills/art-bundle/bundle.py build <bundle>`. A screen then uses `background-image: var(--art-<id>)`, and a stretching frame uses `border-image` with `--art-<id>-slice`. A theme switch is one `data-art="<style>"` attribute on the root element.
 3. **Check.** `uv run skills/art-bundle/bundle.py check <bundle>` prints warnings and never blocks. Fix each warning or say why it stands.
 4. **Look.** Open `sheet.html` and look at every asset at its real size on both backgrounds, as `create-game-assets` step 9 asks: edges with no fringe, the family reading as one set, each piece clear at the size it is used. Send a bad one back to `art-paint` step 5. Never fix it by hand-editing the WebP.
-5. **Commit** `manifest.json`, `report.json`, `img/`, `assets.css` and `sheet.html`. `raw/` stays git-ignored: add it to the repo's ignore file if it isn't there. If the brief has a byte budget, compare the check's total against it and say so.
+5. **Commit**, once the art ships through `feature`: `manifest.json`, `report.json`, `img/`, `assets.css` and `sheet.html`. `raw/` stays git-ignored: add it to the repo's ignore file if it isn't there. If the brief has a byte budget, compare the check's total against it and say so.
 
 Reply with the check output, the bundle's total size, and a screenshot of `sheet.html`.
