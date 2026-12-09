@@ -9,7 +9,7 @@ Budget: before following any pack file, read sheepstack's `budget` skill (`../bu
 
 The output is always an asset bundle (`art-bundle` holds its layout), never loose images. A screen asks the bundle for a role, such as "the panel frame", so one painted asset serves every screen that needs it.
 
-Painting is not shipping. Steps 1 to 4 and `art-bundle`'s build, check and look run in scratch, with no worktree or PR. Start `feature` only when the bundle goes into an app repo at step 5, unless `feature` already brought you here through `ui-design`. It gives you the worktree, the playbook, verify, review and the PR, and comes back here at its Look step.
+Painting is not shipping. Steps 1 to 4 and `art-bundle`'s build, check and look run in the app repo's git-ignored `scratch/`, with no worktree or PR. Start `feature` only when the bundle goes into an app repo at step 5, unless `feature` already brought you here through `ui-design`. It gives you the worktree, the playbook, verify, review and the PR, and comes back here at its Look step.
 
 Art that stays in scratch ends on its ticket: post the boards and picks the owner must see as one captioned comment, the way `verify` step 3 posts evidence. With no ticket, or no way to attach, save them where the project keeps shared files and link them from the ticket. Raw painter output stays in scratch.
 
