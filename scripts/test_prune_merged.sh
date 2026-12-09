@@ -27,7 +27,9 @@ cl() {   # $1 branch, $2 origin: a codex-worker plain clone in app.wt/claude/ wi
   git clone -q -b main "$2" "$t/claude/$1"; git -C "$t/claude/$1" switch -q -c "$1"
   git -C "$t/claude/$1" -c user.name=t -c user.email=t@t commit -q --allow-empty -m "$1"; git -C "$t/claude/$1" push -q origin "$1"
 }
-cl cdone "$repo.git"; cl cwip "$repo.git"; cl cother "$other.git"; cl cstash "$repo.git"; cl cwt "$repo.git"
+cl cdone "$repo.git"; cl cwip "$repo.git"; cl cother "$other.git"; cl cstash "$repo.git"; cl cwt "$repo.git"; cl ctag "$repo.git"
+git -C "$t/claude/ctag" -c user.name=t -c user.email=t@t commit -q --allow-empty -m tagged; git -C "$t/claude/ctag" tag keep
+git -C "$t/claude/ctag" reset -q --hard HEAD~1                                                             # a tag-only commit keeps it
 echo s > "$t/claude/cstash/s.txt"; git -C "$t/claude/cstash" -c user.name=t -c user.email=t@t stash -q -u   # a stash keeps it
 git -C "$t/claude/cwt" worktree add -q "$work/cwt-link" -b side                                          # a linked worktree keeps it
 G worktree add -q "$work/outside" -b outside                     # a worktree outside app.wt/ goes too
@@ -37,9 +39,10 @@ git init -q --bare "$other-mirror.git"; git -C "$other" push -q "$other-mirror.g
 git -C "$other" remote set-url --push origin "$other-mirror.git"   # push URL differs: a mirror with the same tip
 oid() { G rev-parse "$1"; }
 { for b in done edits ignored private recent unpushed reopened nowt nested busy outside selfwt; do echo "MERGED $b $(oid "$b")"; done
-  for c in cdone cwip cother cstash cwt; do echo "MERGED $c $(git -C "$t/claude/$c" rev-parse HEAD)"; done
+  for c in cdone cwip cother cstash cwt ctag; do echo "MERGED $c $(git -C "$t/claude/$c" rev-parse HEAD)"; done
   echo "MERGED merged2 $(git -C "$other" rev-parse merged2)"; echo "OPEN reopened x"; echo "CLOSED closed $(oid closed)"; } > "$PRS"
 echo x > "$t/edits/new.txt"                                     # untracked file
+git -C "$repo.git" branch -q -D cdone; git -C "$t/claude/cdone" fetch -q --prune   # head branch deleted after merge
 echo x > "$t/claude/cwip/new.txt"                               # a clone with an untracked file keeps it
 printf 'scratch/\n.env\nprivate/\n' >> "$(G rev-parse --path-format=absolute --git-common-dir)/info/exclude"
 git init -q "$t/nested/scratch/clone"                           # a checkout in ignored scratch keeps it
@@ -62,7 +65,7 @@ wt done gone; br done gone; rb done gone; br nowt gone; rb nowt gone
 ok '[ ! -d "$work/outside" ]' "outside worktree kept"
 ok '[ ! -d "$t/claude/cdone" ] && [ -d "$t/claude/cwip" ]' "merged clone kept, or clone with edits removed"
 ok '[ -d "$t/claude/cother" ]' "clone of another repo removed"
-ok '[ -d "$t/claude/cstash" ] && [ -d "$t/claude/cwt" ]' "clone with a stash or a linked worktree removed"
+ok '[ -d "$t/claude/cstash" ] && [ -d "$t/claude/cwt" ] && [ -d "$t/claude/ctag" ]' "clone with a stash, linked worktree or tag-only commit removed"
 for b in edits ignored private recent unpushed reopened closed nested busy selfwt; do wt "$b" has; br "$b" has; done
 rb reopened has; rb closed has; rb unpushed gone                 # remote tip still equals the merged head
 ok '! git -C "$other" show-ref -q refs/heads/merged2' "second repo not pruned"

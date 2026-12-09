@@ -84,8 +84,8 @@ prune() {   # $1: a main checkout, pwd form
   while IFS= read -r c; do
     [ "$(git -C "$c" remote get-url origin 2> /dev/null)" = "$origin" ] || continue
     br="$(git -C "$c" symbolic-ref -q --short HEAD)" && gone "$c" "$br" || continue
-    # rm -rf also takes what git keeps outside the work tree: stashes, other branches, linked worktrees elsewhere
-    if [ -n "$(git -C "$c" stash list 2>&1; git -C "$c" log --branches --not --remotes --oneline 2>&1)" ]; then
+    # rm -rf also takes what git keeps outside the work tree: stashes, other branches, tags, linked worktrees elsewhere
+    if [ -n "$(git -C "$c" stash list 2>&1; git -C "$c" log --branches --tags --not --remotes "${merged[$br]}" --oneline 2>&1)" ]; then
       echo "kept $c: a stash or unpushed commits"; continue
     fi
     if [ "$(git -C "$c" worktree list --porcelain | grep -c '^worktree ')" != 1 ]; then echo "kept $c: has linked worktrees"; continue; fi
