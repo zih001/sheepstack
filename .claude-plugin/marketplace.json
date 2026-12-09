@@ -32,7 +32,17 @@
         "source": "git-subdir",
         "url": "https://github.com/cursor/plugins.git",
         "path": "thermos"
-      }
+      },
+      "strict": false,
+      "skills": [
+        "./skills/thermos",
+        "./skills/thermo-nuclear-review",
+        "./skills/thermo-nuclear-code-quality-review"
+      ],
+      "agents": [
+        "./agents/thermo-nuclear-review-subagent.md",
+        "./agents/thermo-nuclear-code-quality-review-subagent.md"
+      ]
     },
     {
       "name": "egm",
