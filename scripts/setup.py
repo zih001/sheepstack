@@ -8,7 +8,7 @@ Usage: python scripts/setup.py [--update]   (python3 on Linux/macOS)"""
 import json, os, re, shlex, shutil, subprocess, sys, time
 from pathlib import Path
 
-PLUGINS = ["sheepstack", "ponytail", "pstack", "thermos", "egm", "unslop"]  # the marketplace lists more packs than this: those are read by path, never installed
+PLUGINS = ["sheepstack", "ponytail", "pstack", "thermos", "egm", "unslop"]  # packs.tracked.json lists more: those are read by path, never installed
 ROOT = Path(__file__).resolve().parent.parent
 RULES = ROOT / "docs" / "setup.md"
 PRUNE = Path(__file__).resolve().with_name("prune-merged.sh")

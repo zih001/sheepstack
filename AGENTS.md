@@ -2,7 +2,7 @@
 
 Generic agentic-workflow skills. Keep every file project-neutral: no product names, repo names, paths or ports from any one project. A skill that needs project facts says "read the project's `AGENTS.md`" (or a named doc such as `verify/README.md`) and stops there.
 
-Each skill is a page or less (`skills/skill-graph/graph.py` checks the size and the other rules a script can), draws on at most two packs, and never copies their text. The packs (ponytail, pstack, thermos, egm, unslop, and game-studio and gamedev, which are listed for `pack-scout` but read by path and never installed) come live from upstream through `.claude-plugin/marketplace.json` (Claude Code) and `.agents/plugins/marketplace.json` (Codex).
+Each skill is a page or less (`skills/skill-graph/graph.py` checks the size and the other rules a script can), draws on at most two packs, and never copies their text. The packs (ponytail, pstack, thermos, egm, unslop) come live from upstream through `.claude-plugin/marketplace.json` (Claude Code) and `.agents/plugins/marketplace.json` (Codex). game-studio and gamedev are read by path and never installed, so they live in `packs.tracked.json` instead, where `pack-scout` and `pack-lookup` find them and no plugin catalog offers them.
 
 ## The skill tree
 

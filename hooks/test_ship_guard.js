@@ -92,6 +92,10 @@ assert.ok(pre('gh pr edit 5 --body "Closes #1"').includes('--undo'));
 assert.ok(pre('gh pr edit https://github.com/o/r/pull/5 -b "Closes #1"').includes('--undo'));
 assert.ok(pre("gh api -X PATCH repos/o/r/pulls/5 -f 'body=Closes #1'").includes('--undo'), 'quoted field');
 assert.ok(pre('gh api -X PATCH repos/o/r/pulls/5 --input ' + tmp('rg-patch.json', JSON.stringify({ body: 'Closes #1' }))).includes('--undo'));
+assert.ok(pre('gh api -X PATCH repos/o/r/pulls/5 -F body=@' + tmp('rg-body.md', 'Closes #1')).includes('--undo'), 'body file field');
+stubPr({ body: 'Closes #1\n', draft: false });
+// In gh api, -F is a typed field, not --body-file: closing or retitling a ready PR leaves its body alone.
+for (const f of ['-F state=closed', '-F title=New', '-f state=closed']) assert.strictEqual(pre(`gh api -X PATCH repos/o/r/pulls/5 ${f}`), '', f);
 stubPr({ body: 'x', draft: true });
 assert.strictEqual(pre('gh pr edit 5 --body "Closes #1"'), '');
 assert.ok(pre('gh pr edit --body "Closes #1"').includes('name the PR number'));

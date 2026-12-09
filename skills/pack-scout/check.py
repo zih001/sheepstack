@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Cheap pre-check for pack-scout: did any pack change since the last scout?
 
-Reads the packs from .claude-plugin/marketplace.json and the baseline from the
+Reads the packs from .claude-plugin/marketplace.json and packs.tracked.json, and the baseline from the
 pinned commits in packs.lock.json. Clones each pack without file contents and
 checks for commits under the pack's path since its baseline. No model needed.
 Prints one line per changed pack, or NO CHANGE. Run from a sheepstack checkout.
@@ -17,6 +17,9 @@ if codex.exists():
     names = {p["name"] for p in json.loads(codex.read_text())["plugins"]}
     if names != {p["name"] for p in plugins}:
         drift = f"marketplace drift: Claude and Codex lists differ: {sorted(names ^ {p['name'] for p in plugins})}"
+tracked = root / "packs.tracked.json"  # read-by-path packs, kept out of the marketplace
+if tracked.exists():
+    plugins += json.loads(tracked.read_text())["plugins"]
 lock = root / "packs.lock.json"
 if not lock.exists():
     sys.exit("NO BASELINE: run pack-scout by hand once to write packs.lock.json")

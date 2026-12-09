@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "sheepstack",
-  "description": "sheepstack skills plus ponytail, pstack, thermos, egm and unslop, live from upstream; game-studio and gamedev are tracked, not installed",
+  "description": "sheepstack skills plus ponytail, pstack, thermos, egm and unslop, live from upstream",
   "owner": {
     "name": "zih001"
   },
@@ -57,32 +57,6 @@
         "source": "url",
         "url": "https://github.com/heydamir/unslop.git"
       }
-    },
-    {
-      "name": "game-studio",
-      "description": "OpenAI's browser-game skills. sheepstack reads sprite-pipeline by path; not installed by setup.py.",
-      "source": {
-        "source": "git-subdir",
-        "url": "https://github.com/openai/plugins.git",
-        "path": "plugins/game-studio"
-      },
-      "strict": false,
-      "skills": [
-        "./skills/sprite-pipeline",
-        "./skills/game-ui-frontend"
-      ]
-    },
-    {
-      "name": "gamedev",
-      "description": "Game-dev agent skills. sheepstack reads create-game-assets by path; do not install (79 skills).",
-      "source": {
-        "source": "url",
-        "url": "https://github.com/gamedev-skills/awesome-gamedev-agent-skills.git"
-      },
-      "strict": false,
-      "skills": [
-        "./skills/disciplines/create-game-assets"
-      ]
     }
   ]
 }
