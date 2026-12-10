@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # prune-merged.sh: in every main git checkout of a workspace folder, remove the linked worktrees, plain clones in
-# ../<repo>.wt/, local branches and origin branches whose GitHub PR merged, and origin branches with no open PR
-# and no commit in a day. setup.py runs it from a user-level
-# SessionStart hook as `--daily --yes`.
+# ../<repo>.wt/, local branches and origin branches whose GitHub PR merged, and stale origin branches (below).
+# setup.py runs it from a user-level SessionStart hook as `--daily --yes`.
 #   prune-merged.sh [--yes] [--daily] [workspace]
 #   workspace  the folder that holds the sheepstack checkout by default; scans it and its direct subfolders
 #   --yes      do it (without it: a dry run that prints what it would do)
@@ -10,6 +9,10 @@
 # Holds (the prune skill): tracked edits, untracked or ignored files other than scratch and build output, a nested
 # checkout, commits not in the PR head, use in the last day, a process inside it, the main checkout, the session's
 # own checkout, an open PR on the same name. A closed but unmerged PR is not merged. Each hold prints its reason.
+# Stale origin branch: never had a merged PR, has no open PR, and its last push (GitHub's activity log) was yours and
+# over a day ago. Held: the default, protected, the Pages source, a name or glob a workflow on the default names, any
+# open issue or PR that names it, any gh failure. Each delete is appended to ~/.claude/sheepstack-pruned-branches.log
+# with its tip; `git push origin <tip>:refs/heads/<branch>` from that machine restores it while git still has the commit.
 # A repo is skipped quietly when gh is missing, offline, not authed or origin isn't on GitHub. Linux and Git Bash.
 # Test: scripts/test_prune_merged.sh.
 set -uo pipefail
@@ -108,24 +111,44 @@ prune() {   # $1: a main checkout, pwd form
     [ -n "${merged[$br]:-}" ] && [ -z "${open[$br]:-}" ] && [ "$tip" = "${merged[$br]}" ] || continue
     do_ git -C "$MAIN" push -q --force-with-lease="refs/heads/$br:$tip" origin --delete "$br"
   done
-  # a branch with no open PR and no commit in a day goes too (a closed PR keeps its commits, a PR-less one never had
-  # links worth keeping); held: the default, protected, a Pages source, one a workflow names, one an open issue or PR names.
-  # Any gh failure holds everything. The log line keeps the tip, so `git push origin <tip>:refs/heads/<br>` restores it.
-  local slug def keep n
-  slug="$(sed -E 's#^.*github\.com[:/]##; s#\.git$##' <<< "$origin")"
-  def="$(timeout 60 gh api "repos/$slug" --jq .default_branch 2> /dev/null)" && [ -n "$def" ] || return 0
-  keep="$(timeout 60 gh api "repos/$slug/branches?protected=true&per_page=100" --jq '.[].name' 2> /dev/null)" || return 0
-  keep+=$'\n'"$def"$'\n'"$(timeout 60 gh api "repos/$slug/pages" --jq .source.branch 2> /dev/null)"
-  git -C "$MAIN" for-each-ref --format='%(refname:lstrip=3) %(objectname) %(committerdate:unix)' refs/remotes/origin |
-  while read -r br tip t; do
-    [ "$br" = HEAD ] || [ -n "${open[$br]:-}" ] || grep -Fqx -- "$br" <<< "$keep" && continue
-    [ -n "${merged[$br]:-}" ] && [ "$tip" = "${merged[$br]}" ] && continue   # the loop above took it
-    [ "$t" -lt $(($(date +%s) - 86400)) ] || continue
+  stale_remote
+}
+
+stale_remote() {   # called from prune: uses its MAIN, origin, open, merged
+  local slug def me keep pages cut br tip at who n c p
+  local -a globs
+  # shortcut: 2000 open PRs is the list's cap; past it an open PR could look absent, so skip the sweep
+  [ "$(grep -c '^OPEN' <<< "$prs")" -lt 4000 ] || return 0   # two lines per open PR
+  read -r slug def < <(timeout 60 gh repo view "$origin" --json nameWithOwner,defaultBranchRef \
+    --jq '.nameWithOwner + " " + .defaultBranchRef.name' 2> /dev/null) && [ -n "${def:-}" ] || return 0
+  me="$(timeout 60 gh api user --jq .login 2> /dev/null)" && [ -n "$me" ] || return 0
+  keep="$(timeout 60 gh api --paginate "repos/$slug/branches?protected=true&per_page=100" --jq '.[].name' 2> /dev/null)" || return 0
+  if pages="$(timeout 60 gh api "repos/$slug/pages" --jq .source.branch 2>&1)"; then keep+=$'\n'"$pages"
+  else grep -q 'HTTP 404' <<< "$pages" || return 0; fi   # only "no Pages site" is not a failure
+  keep+=$'\n'"$def"
+  git -C "$MAIN" rev-parse -q --verify "origin/$def" > /dev/null || return 0
+  # every quoted or bare word with a * in a workflow, ** read as *: over-holds (a paths: glob), never under-holds
+  mapfile -t globs < <(git -C "$MAIN" grep -h -oE "[A-Za-z0-9_./*-]*\*[A-Za-z0-9_./*-]*" "origin/$def" -- .github/workflows 2> /dev/null)
+  cut=$(($(date +%s) - 86400))
+  git -C "$MAIN" for-each-ref --format='%(refname:lstrip=3) %(objectname)' refs/remotes/origin | while read -r br tip; do
+    [ "$br" = HEAD ] || [ -n "${open[$br]:-}" ] || [ -n "${merged[$br]:-}" ] || grep -Fqx -- "$br" <<< "$keep" && continue
     if git -C "$MAIN" grep -qF -e "$br" "origin/$def" -- .github/workflows 2> /dev/null; then echo "kept origin/$br: a workflow names it"; continue; fi
-    n="$(timeout 60 gh api -X GET search/issues -f q="repo:$slug is:open \"$br\"" --jq .total_count 2> /dev/null)"
+    p=""; for c in "${globs[@]}"; do [ -n "$c" ] && [[ "$br" == ${c//\*\*/*} ]] && { p="$c"; break; }; done
+    if [ -n "$p" ]; then echo "kept origin/$br: workflow glob $p"; continue; fi
+    read -r at who < <(timeout 60 gh api "repos/$slug/activity?ref=refs/heads/$br&per_page=1" \
+      --jq '.[0] | (.timestamp | fromdate | tostring) + " " + .actor.login' 2> /dev/null)
+    if [ -z "${who:-}" ]; then echo "kept origin/$br: no push record"; continue; fi
+    [ "$at" -lt "$cut" ] || continue
+    if [ "$who" != "$me" ]; then echo "kept origin/$br: last pushed by $who"; continue; fi
+    n=0   # search needs is:issue or is:pr, one per call; a failed call holds
+    for p in issue pr; do
+      c="$(timeout 60 gh api -X GET search/issues -f q="repo:$slug is:$p is:open \"$br\"" --jq .total_count 2> /dev/null)"
+      [[ "$c" =~ ^[0-9]+$ ]] && n=$((n + c)) || { n=x; break; }
+    done
     if [ "$n" != 0 ]; then echo "kept origin/$br: an open issue or PR names it (or search failed)"; continue; fi
     echo "stale origin/$br at $tip"
-    do_ git -C "$MAIN" push -q --force-with-lease="refs/heads/$br:$tip" origin --delete "$br"
+    do_ git -C "$MAIN" push -q --force-with-lease="refs/heads/$br:$tip" origin --delete "$br" &&
+      [ $YES = 1 ] && echo "$(date -u +%FT%TZ) $slug $br $tip" >> "$HOME/.claude/sheepstack-pruned-branches.log"
   done
 }
 
