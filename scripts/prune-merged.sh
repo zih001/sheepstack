@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # prune-merged.sh: in every main git checkout of a workspace folder, remove the linked worktrees, plain clones in
-# ../<repo>.wt/, local branches and origin branches whose GitHub PR merged. setup.py runs it from a user-level
+# ../<repo>.wt/, local branches and origin branches whose GitHub PR merged, and origin branches with no open PR
+# and no commit in a day. setup.py runs it from a user-level
 # SessionStart hook as `--daily --yes`.
 #   prune-merged.sh [--yes] [--daily] [workspace]
 #   workspace  the folder that holds the sheepstack checkout by default; scans it and its direct subfolders
@@ -105,6 +106,25 @@ prune() {   # $1: a main checkout, pwd form
   git -C "$MAIN" for-each-ref --format='%(refname:lstrip=3) %(objectname)' refs/remotes/origin | while read -r br tip; do
     [ "$br" = HEAD ] && continue
     [ -n "${merged[$br]:-}" ] && [ -z "${open[$br]:-}" ] && [ "$tip" = "${merged[$br]}" ] || continue
+    do_ git -C "$MAIN" push -q --force-with-lease="refs/heads/$br:$tip" origin --delete "$br"
+  done
+  # a branch with no open PR and no commit in a day goes too (a closed PR keeps its commits, a PR-less one never had
+  # links worth keeping); held: the default, protected, a Pages source, one a workflow names, one an open issue or PR names.
+  # Any gh failure holds everything. The log line keeps the tip, so `git push origin <tip>:refs/heads/<br>` restores it.
+  local slug def keep n
+  slug="$(sed -E 's#^.*github\.com[:/]##; s#\.git$##' <<< "$origin")"
+  def="$(timeout 60 gh api "repos/$slug" --jq .default_branch 2> /dev/null)" && [ -n "$def" ] || return 0
+  keep="$(timeout 60 gh api "repos/$slug/branches?protected=true&per_page=100" --jq '.[].name' 2> /dev/null)" || return 0
+  keep+=$'\n'"$def"$'\n'"$(timeout 60 gh api "repos/$slug/pages" --jq .source.branch 2> /dev/null)"
+  git -C "$MAIN" for-each-ref --format='%(refname:lstrip=3) %(objectname) %(committerdate:unix)' refs/remotes/origin |
+  while read -r br tip t; do
+    [ "$br" = HEAD ] || [ -n "${open[$br]:-}" ] || grep -Fqx -- "$br" <<< "$keep" && continue
+    [ -n "${merged[$br]:-}" ] && [ "$tip" = "${merged[$br]}" ] && continue   # the loop above took it
+    [ "$t" -lt $(($(date +%s) - 86400)) ] || continue
+    if git -C "$MAIN" grep -qF -e "$br" "origin/$def" -- .github/workflows 2> /dev/null; then echo "kept origin/$br: a workflow names it"; continue; fi
+    n="$(timeout 60 gh api -X GET search/issues -f q="repo:$slug is:open \"$br\"" --jq .total_count 2> /dev/null)"
+    if [ "$n" != 0 ]; then echo "kept origin/$br: an open issue or PR names it (or search failed)"; continue; fi
+    echo "stale origin/$br at $tip"
     do_ git -C "$MAIN" push -q --force-with-lease="refs/heads/$br:$tip" origin --delete "$br"
   done
 }

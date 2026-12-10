@@ -11,7 +11,19 @@ ok() { if eval "$1"; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL: $
 ws="$work/ws"; repo="$ws/app"; other="$ws/tool"; t="$ws/app.wt"
 export HOME="$work/home" PATH="$work/bin:$PATH" PRS="$work/prs" CLAUDE_PROJECT_DIR="$repo"
 mkdir -p "$HOME" "$work/bin"
-printf '#!/bin/sh\n[ -f "$PRS" ] || exit 1\ncase "$*" in *open*) grep ^OPEN "$PRS" ;; *) grep ^MERGED "$PRS" ;; esac\nexit 0\n' > "$work/bin/gh"
+cat > "$work/bin/gh" <<'STUB'
+#!/bin/sh
+[ -f "$PRS" ] || exit 1
+case "$*" in
+  api*search/issues*) for m in $(sed -n 's/^MENTION //p' "$PRS"); do case "$*" in *"\"$m\""*) echo 1; exit 0 ;; esac; done; echo 0 ;;
+  api*protected=true*) sed -n 's/^PROTECTED //p' "$PRS" ;;
+  api*/pages*) exit 1 ;;
+  api*) echo main ;;
+  *open*) grep ^OPEN "$PRS" ;;
+  *) grep ^MERGED "$PRS" ;;
+esac
+exit 0
+STUB
 chmod +x "$work/bin/gh"
 G() { git -C "$repo" -c user.name=t -c user.email=t@t "$@"; }
 for r in "$repo" "$other"; do
@@ -37,10 +49,15 @@ G branch -q nowt; G push -q origin nowt                          # merged branch
 git -C "$other" branch -q merged2; git -C "$other" push -q origin merged2   # a second repo in the workspace
 git init -q --bare "$other-mirror.git"; git -C "$other" push -q "$other-mirror.git" merged2
 git -C "$other" remote set-url --push origin "$other-mirror.git"   # push URL differs: a mirror with the same tip
+for b in stale mentioned guarded wfnamed; do   # pushed, no PR, newest commit 2 days old
+  c="$(GIT_COMMITTER_DATE="@$(($(date +%s) - 172800)) +0000" G commit-tree -p HEAD -m "$b" 'HEAD^{tree}')"; G push -q origin "$c:refs/heads/$b"
+done
+mkdir -p "$repo/.github/workflows"; echo "on: {push: {branches: [wfnamed]}}" > "$repo/.github/workflows/ci.yml"
+G add .github; G commit -q -m wf; G push -q origin HEAD:main; G fetch -q origin
 oid() { G rev-parse "$1"; }
 { for b in done edits ignored private recent unpushed reopened nowt nested busy outside selfwt; do echo "MERGED $b $(oid "$b")"; done
   for c in cdone cwip cother cstash cwt ctag; do echo "MERGED $c $(git -C "$t/claude/$c" rev-parse HEAD)"; done
-  echo "MERGED merged2 $(git -C "$other" rev-parse merged2)"; echo "OPEN reopened x"; echo "CLOSED closed $(oid closed)"; } > "$PRS"
+  echo "MERGED merged2 $(git -C "$other" rev-parse merged2)"; echo "OPEN reopened x"; echo "CLOSED closed $(oid closed)"; echo "MENTION mentioned"; echo "PROTECTED guarded"; } > "$PRS"
 echo x > "$t/edits/new.txt"                                     # untracked file
 git -C "$repo.git" branch -q -D cdone; git -C "$t/claude/cdone" fetch -q --prune   # head branch deleted after merge
 echo x > "$t/claude/cwip/new.txt"                               # a clone with an untracked file keeps it
@@ -67,7 +84,9 @@ ok '[ ! -d "$t/claude/cdone" ] && [ -d "$t/claude/cwip" ]' "merged clone kept, o
 ok '[ -d "$t/claude/cother" ]' "clone of another repo removed"
 ok '[ -d "$t/claude/cstash" ] && [ -d "$t/claude/cwt" ] && [ -d "$t/claude/ctag" ]' "clone with a stash, linked worktree or tag-only commit removed"
 for b in edits ignored private recent unpushed reopened closed nested busy selfwt; do wt "$b" has; br "$b" has; done
-rb reopened has; rb closed has; rb unpushed gone                 # remote tip still equals the merged head
+rb reopened has; rb closed has; rb unpushed gone; rb stale gone   # closed keeps: its commit is fresh
+for b in mentioned guarded wfnamed; do rb "$b" has; done
+ok 'grep -q "stale origin/stale at " "$log"' "log lacks the stale branch's tip"                 # remote tip still equals the merged head
 ok '! git -C "$other" show-ref -q refs/heads/merged2' "second repo not pruned"
 ok 'git -C "$other-mirror.git" show-ref -q refs/heads/merged2' "mirror branch deleted though its PRs were never checked"
 ok 'G show-ref -q refs/heads/main || G show-ref -q refs/heads/master' "main checkout branch gone"
