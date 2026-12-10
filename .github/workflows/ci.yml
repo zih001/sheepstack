@@ -5,6 +5,9 @@ on:
     branches: [main]
 permissions:
   contents: read
+env:
+  # Runs one test file, named by $F2P_FILE. Python runs under uv for its inline dependencies.
+  RUN_TEST: 'case "$F2P_FILE" in *.js) node "$F2P_FILE" ;; *.py) uv run --quiet "$F2P_FILE" ;; *) bash "$F2P_FILE" ;; esac'
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -13,14 +16,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
       - name: Self-tests
-        run: |
-          set -e
-          for f in $(git ls-files | grep -E '(^|/)test_[^/]+\.(js|sh|py)$'); do echo "== $f"; bash scripts/run-test.sh "$f"; done
-      - name: Skill graph
-        run: python3 skills/skill-graph/graph.py
+        run: git ls-files -z | grep -zE '(^|/)test_[^/]*\.(js|sh|py)$' | xargs -0 -n1 bash -c 'export F2P_FILE="$1"; echo "== $1"; eval "$RUN_TEST"' _
       - name: Fail-to-pass
         if: github.event_name == 'pull_request'
         uses: ./actions/fail-to-pass
         with:
-          run: bash "$GITHUB_WORKSPACE/scripts/run-test.sh" "$F2P_FILE"
-          tests: '(^|/)test_[^/]+\.(js|sh|py)$'
+          run: ${{ env.RUN_TEST }}

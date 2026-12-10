@@ -1,14 +1,14 @@
 name: fail-to-pass
-description: "Proves a PR's changed tests test its change: each runs on the base commit's code and on the PR, and at least one must fail on the base and pass on the PR (SWE-bench's FAIL_TO_PASS)."
+description: "Proves a PR's changed tests test its change: each runs on the PR and on the base commit's code, and at least one must fail on the base and pass on the PR (SWE-bench's FAIL_TO_PASS)."
 inputs:
   run:
-    description: "Shell command that runs one test file, named by $F2P_FILE. It runs twice per file: in a folder holding the base commit's code with the PR's test files on top, then in the PR's checkout ($GITHUB_WORKSPACE)."
+    description: "Shell command that runs one test file, named by $F2P_FILE, from the repo root. It runs in this checkout twice per file: as the PR, then with the base commit's tracked files and the PR's tests on top. Untracked files (installed dependencies) stay; build what you test inside the command, or the base run tests the PR's build. Tracked files are reset to the PR's commit afterwards."
     required: true
   tests:
-    description: "Extended regex that picks test files from the PR's changed paths. Empty: fail-to-pass.sh's default (__tests__/, test_*, *.test.*, *_test.*, *.spec.*, *Test.*). Set it when tests live in a tests/ folder beside fixtures."
+    description: "Extended regex that picks test files from the PR's changed paths. Empty: the default in fail-to-pass.sh."
     default: ""
   base:
-    description: "The base commit. Defaults to the first parent of the pull request's merge commit, which actions/checkout gives by default."
+    description: "The base commit or ref. Empty: the first parent of the default pull_request checkout's merge commit; set it for any other event or checkout."
     default: ""
 runs:
   using: composite

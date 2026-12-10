@@ -102,7 +102,7 @@ An agent's word that its test failed before the fix is a claim. `actions/fail-to
     run: <command that runs one test file, named by $F2P_FILE>
 ```
 
-`tests:` narrows which changed paths count as tests (see `action.yml`). sheepstack's own CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) uses it. Tests written inside source files (such as Rust's `#[cfg(test)]`) can't be split from the code, so the check can't see them.
+`tests:` sets which changed paths count as tests, and `base:` the base for anything but a default pull-request checkout (see `action.yml`). A PR that changes only tests, or no tests, passes with a note. Tests written inside source files (such as Rust's `#[cfg(test)]`) can't be split from the code, so the check can't see them. sheepstack's own CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) uses it.
 
 ## Fork it
 
@@ -112,7 +112,7 @@ An agent's word that its test failed before the fix is a claim. `actions/fail-to
 4. Bump `version` in `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json` on every skill change. Installed copies update only when it changes.
 5. Keep skills project-neutral, a page or less each. [AGENTS.md](AGENTS.md) has the rules and `python3 skills/skill-graph/graph.py` checks what a script can.
 
-Tests: `bash scripts/run-test.sh <file>` runs any `test_*` file; CI runs them all on every PR. Trigger evals: [evals/README.md](evals/README.md). Scheduled tasks the skills own: [schedules.md](schedules.md).
+Tests: every `test_*` file runs on its own (`node`, `bash`, or `uv run` for Python); CI runs them all on every PR. Trigger evals: [evals/README.md](evals/README.md). Scheduled tasks the skills own: [schedules.md](schedules.md).
 
 ## License
 
