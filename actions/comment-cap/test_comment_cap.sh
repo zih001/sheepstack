@@ -32,5 +32,9 @@ is 0 a.rs 'f()\n' '/// Adds two.\n/// Panics on overflow.\nf()\n' 'a /// doc com
 is 0 a.ts 'x\n' 'const y = a\n  * b\nf()\ng()\n' 'a line starting with * in code is not a comment'
 is 1 a.py 'x = 1\n' '# fine\nx = 1\n# note one\n# note two\n' 'the failing block is found after a passing one'
 
+is 0 a.py '# /// script\n# dependencies = []\n# ///\nx = 1\n' '# /// script\n# dependencies = [\n#   "a",\n#   "b",\n# ]\n# ///\nx = 1\n' 'new entries inside an old PEP 723 block pass'
+is 0 a.js 'f()\n' '// Copyright (c) 2026 Someone\n// Permission is hereby granted, free of charge,\n// to any person obtaining a copy\nf()\n' 'a whole license header passes'
+is 1 a.go 'f()\n/* old\n*/\n' 'f()\n/* old\nnew line one\nnew line two\n*/\n' 'new lines inside an old /* */ block count'
+
 echo "comment-cap self-test: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
