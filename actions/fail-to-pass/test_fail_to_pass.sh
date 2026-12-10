@@ -6,7 +6,7 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 pass=0; fail=0
 ok() { if eval "$1"; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL: $2"; fi; }
-unset GITHUB_STEP_SUMMARY GITHUB_EVENT_NAME GITHUB_SHA F2P_TESTS F2P_BASE # set when the real check runs this
+unset GITHUB_STEP_SUMMARY GITHUB_EVENT_NAME GITHUB_SHA F2P_TESTS F2P_SOURCE F2P_BASE F2P_BODY # set when the real check runs this
 export F2P_RUN='bash "$F2P_FILE"' GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 
 buggy='echo "add() { echo \$(( \$1 - \$2 )); }" > lib.sh'
@@ -34,6 +34,13 @@ ok 'grep -q "doesn.t test the change" "$work/weak.out"' 'red says why'
 ok '[ "$(case_run "$tweak; $proves" broken)" = 1 ] && grep -q "fail on the PR itself" "$work/broken.out"' 'a test that fails on the PR is red'
 ok '[ "$(case_run "$fixed; $proves; $weak" mixed)" = 0 ]' 'one proving test is enough'
 ok '[ "$(case_run "echo docs >> README.md" docs)" = 0 ] && grep -q "nothing to prove" "$work/docs.md"' 'no test changed is green'
+ok '[ "$(case_run "$fixed" notest)" = 1 ] && grep -q "but no test did" "$work/notest.out"' 'code with no test is red'
+crlf=$'Fixes it.\r\nno-test: the bug only shows on a real device\r\n'
+ok '[ "$(F2P_BODY="$crlf" case_run "$fixed" why)" = 0 ] && grep -q "says why: the bug only shows on a real device$" "$work/why.md"' 'a no-test reason in the body makes it green'
+ok '[ "$(GITHUB_EVENT_NAME=push case_run "$fixed" push)" = 0 ] && grep -q "not a pull request" "$work/push.md"' 'code with no test outside a PR is green with a note'
+ok '[ "$(case_run "mkdir scripts; echo echo hi > scripts/tool" bin)" = 1 ]' 'a script with no extension counts as code'
+ok '[ "$(F2P_BODY="no-test:   " case_run "$fixed" blank)" = 1 ]' 'an empty reason is still red'
+ok '[ "$(F2P_SOURCE="(" case_run "$fixed" srcre)" = 1 ]' 'a bad source regex is an error, not green'
 ok '[ "$(case_run "$weak" only)" = 0 ] && grep -q "only tests changed" "$work/only.md"' 'a test-only PR is green'
 ok '[ "$(case_run "$tweak; echo \". ./vendor/dep.sh; [ \\\"\\\$(dep)\\\" = ok ]\" > test_dep.sh" dep)" = 1 ]' 'installed files stay for the base run'
 ok '[ "$(case_run "echo \"mul() { echo \\\$(( \\\$1 * \\\$2 )); }\" > mul.sh; echo \". ./mul.sh; [ \\\"\\\$(mul 2 3)\\\" = 6 ]\" > test_mul.sh" new)" = 0 ] && [ -f "$work/new/mul.sh" ]' 'a file the PR adds is gone on the base and back after'

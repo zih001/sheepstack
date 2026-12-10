@@ -30,6 +30,12 @@ assert.ok(g.verifyGap('Closes https://github.com/o/r/issues/1\nCloses https://gi
 assert.ok(g.verifyGap('Fixed #1\nResolved #2\n' + ok), 'every closing keyword');
 assert.ok(g.verifyGap('Closes https://github.com/o/a/issues/1\nCloses https://github.com/o/b/issues/1\n' + ok), 'same number, two repos');
 assert.strictEqual(g.verifyGap('Closes o/r#1\nCloses https://github.com/o/r/issues/1\n' + ok), null, 'one issue two forms');
+// A no-test reason needs a linked review verdict.
+assert.ok(g.verifyGap('Closes #1\nno-test: only shows on a device\n' + ok).includes('no-test review'), 'no-test without review');
+assert.strictEqual(g.verifyGap('Closes #1\nno-test: only shows on a device\nno-test review: https://github.com/o/r/pull/1#issuecomment-2\n' + ok), null, 'no-test with review');
+assert.ok(g.verifyGap('Closes #1\nno-test: x\nno-test review: pending\n' + ok), 'review must be a link');
+assert.strictEqual(g.verifyGap('Closes #1\nAdd a `no-test:` line when needed.\n' + ok), null, 'a mention in prose is not a claim');
+for (const odd of ['\fno-test: x', 'no-test:\u00a0', 'no-test:\ufeff']) assert.ok(g.verifyGap('Closes #1\n' + odd + '\n' + ok), JSON.stringify(odd) + ' still needs review');
 
 // target: which commands ship a PR.
 assert.deepStrictEqual(g.target('gh pr merge 66 --squash'), { repo: null, n: '66' });

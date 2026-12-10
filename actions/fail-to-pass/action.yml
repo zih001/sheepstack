@@ -1,11 +1,14 @@
 name: fail-to-pass
-description: "Proves a PR's changed tests test its change: each runs on the PR and on the base commit's code, and at least one must fail on the base and pass on the PR (SWE-bench's FAIL_TO_PASS)."
+description: "Proves a PR's changed tests test its change: each runs on the PR and on the base commit's code, and at least one must fail on the base and pass on the PR (SWE-bench's FAIL_TO_PASS). A pull request that changes code with no test goes red unless its body gives a 'no-test: <reason>' line."
 inputs:
   run:
     description: "Shell command that runs one test file, named by $F2P_FILE, from the repo root. It runs in this checkout twice per file: as the PR, then with the base commit's tracked files and the PR's tests on top. Untracked files (installed dependencies) stay; build what you test inside the command, or the base run tests the PR's build. Tracked files are reset to the PR's commit afterwards."
     required: true
   tests:
     description: "Extended regex that picks test files from the PR's changed paths. Empty: the default in fail-to-pass.sh."
+    default: ""
+  source:
+    description: "Extended regex for code paths. A PR that changes one with no test goes red unless its body has a 'no-test: <reason>' line. Empty: the default in fail-to-pass.sh."
     default: ""
   base:
     description: "The base commit or ref. Empty: the first parent of the default pull_request checkout's merge commit; set it for any other event or checkout."
@@ -18,4 +21,6 @@ runs:
       env:
         F2P_RUN: ${{ inputs.run }}
         F2P_TESTS: ${{ inputs.tests }}
+        F2P_SOURCE: ${{ inputs.source }}
         F2P_BASE: ${{ inputs.base }}
+        F2P_BODY: ${{ github.event.pull_request.body }}

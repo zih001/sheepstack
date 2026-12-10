@@ -89,7 +89,7 @@ pstack, egm and thermos skills are slash-only, so an agent can't call them as to
 A good corgi nips at heels. sheepstack is opinionated, so know these before you adopt it:
 
 - **Ship guard.** A hook that refuses to mark a PR ready or merge it without a `verify:` line per ticket, and refuses `Skills used:` claims the session never ran. PRs open as drafts. See [hooks/README.md](hooks/README.md).
-- **Cross-model review.** Small fixes merge themselves only after a reviewer from the other vendor (Claude or Codex) has read them.
+- **Independent review.** Small fixes merge themselves only after a reviewer who didn't write them has read them: the other vendor (Claude or Codex) when it runs here, else a fresh model on the same vendor.
 - **Model table.** `dispatch` holds the only list of model names, tiers and effort levels.
 
 ## Prove tests in CI
@@ -102,7 +102,7 @@ An agent's word that its test failed before the fix is a claim. `actions/fail-to
     run: <command that runs one test file, named by $F2P_FILE>
 ```
 
-`tests:` sets which changed paths count as tests, and `base:` the base for anything but a default pull-request checkout (see `action.yml`). A PR that changes only tests, or no tests, passes with a note. Tests written inside source files (such as Rust's `#[cfg(test)]`) can't be split from the code, so the check can't see them. sheepstack's own CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) uses it.
+`tests:` sets which changed paths count as tests, and `base:` the base for anything but a default pull-request checkout (see `action.yml`). A PR that changes only tests, or no code, passes with a note. One that changes code with no test goes red unless its body has a `no-test: <reason>` line, which sheepstack's `review` has another model judge; add `edited` to the workflow's `pull_request` types so adding that line reruns the check. Tests written inside source files (such as Rust's `#[cfg(test)]`) can't be split from the code, so the check can't see them. sheepstack's own CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) uses it.
 
 ## Cap comments in CI
 
