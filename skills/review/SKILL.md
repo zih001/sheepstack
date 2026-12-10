@@ -13,7 +13,7 @@ Budget: before following any pack file, read sheepstack's `budget` skill (`../bu
 
 4. **Neutrality scan (warn only).** If the repo's `AGENTS.md` says it must stay project-neutral (sheepstack does), read the added lines of the diff (`git diff <base>...HEAD -U0 | grep '^+'`) and list any that name a product, an app repo, an app path or port, or a ticket number. Report them as warnings, with `file:line`. Don't block.
 
-5. **Prose (once per PR).** If the diff touches agent-facing prose (`**/SKILL.md`, `AGENTS.md`, `CLAUDE.md`, `.cursor/rules/**`, `**/playbooks/*.md`, or a spec doc that the project's `AGENTS.md` or `CLAUDE.md` links to), run sheepstack's `trim-prose` (`/sheepstack:trim-prose`, Codex `$sheepstack:trim-prose`) on those files in report mode, and list its findings with ponytail-review's. Skip it on cross-vendor retries.
+5. **Prose (once per PR).** If the diff touches agent-facing prose (`**/SKILL.md`, `AGENTS.md`, `CLAUDE.md`, `.cursor/rules/**`, `**/playbooks/*.md`, or a spec doc that the project's `AGENTS.md` or `CLAUDE.md` links to) or adds code comments, run sheepstack's `trim-prose` (`/sheepstack:trim-prose`, Codex `$sheepstack:trim-prose`) on those files in report mode, and list its findings with ponytail-review's. Skip it on cross-vendor retries.
 
 5a. **Look (once per PR).** If the diff changes how a screen looks (styles, components, templates, images), run `ui-design` step 3 on each changed screen and list its findings with ponytail-review's.
 

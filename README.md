@@ -104,6 +104,16 @@ An agent's word that its test failed before the fix is a claim. `actions/fail-to
 
 `tests:` sets which changed paths count as tests, and `base:` the base for anything but a default pull-request checkout (see `action.yml`). A PR that changes only tests, or no code, passes with a note. One that changes code with no test goes red unless its body has a `no-test: <reason>` line, which sheepstack's `review` has another model judge; add `edited` to the workflow's `pull_request` types so adding that line reruns the check. Tests written inside source files (such as Rust's `#[cfg(test)]`) can't be split from the code, so the check can't see them. sheepstack's own CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) uses it.
 
+## Cap comments in CI
+
+Agents pad code with essays, assumptions and decisions nobody made. `actions/comment-cap` fails a PR that adds a code comment longer than one line or 120 characters, so a comment can only be the one-line why the code can't show. It reads only the PR's added lines, so old comments never block. Tool pragmas (`noqa`, `eslint-disable`), license headers, `shortcut:` debt notes, lone links and API doc comments (`///`, `/** */`) pass. Markdown and other prose files aren't checked. Add one step to any repo's pull-request CI, after checkout:
+
+```yaml
+- uses: zih001/sheepstack/actions/comment-cap@main
+```
+
+`max:` changes the 120 and `base:` sets the base outside a default pull-request checkout. `review` runs pstack's `no-comments` (through `trim-prose`) for the short comments a script can't judge.
+
 ## Fork it
 
 1. Fork the repo. `setup.py` installs from your clone's `origin`, so a fork installs itself; put your fork in place of `zih001/sheepstack` in the install lines.

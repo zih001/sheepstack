@@ -23,3 +23,6 @@ jobs:
         uses: ./actions/fail-to-pass
         with:
           run: ${{ env.RUN_TEST }}
+      - name: Comment cap
+        if: github.event_name == 'pull_request'
+        uses: ./actions/comment-cap
