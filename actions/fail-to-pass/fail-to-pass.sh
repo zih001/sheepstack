@@ -2,18 +2,23 @@
 # SWE-bench's FAIL_TO_PASS for one PR: each test file the PR adds or changes runs on the base
 # commit's code (with the PR's tests on top) and on the PR. Green when at least one fails on the
 # base and passes on the PR; red when none does, or when a changed test fails on the PR.
-# No changed test file: green, with a note. Env: F2P_BASE (base commit), F2P_RUN (runs one test
-# file, named by $F2P_FILE), F2P_TESTS (regex for test paths; the default below when empty).
+# No changed test file: green, with a note. Env: F2P_BASE (base commit; empty: the merge
+# commit's first parent), F2P_RUN (runs one test file, named by $F2P_FILE), F2P_TESTS (regex for
+# test paths; empty: the default below).
 set -uo pipefail
-base="${F2P_BASE:?F2P_BASE must name the base commit}"
+# A pull_request checkout is a merge commit; its first parent is the base it merged into.
+parents=($(git cat-file -p HEAD | awk '/^parent /{print $2}'))
+base="${F2P_BASE:-}"
+[ -z "$base" ] && [ "${#parents[@]}" -eq 2 ] && base="${parents[0]}"
+[ -n "$base" ] || { echo "::error::fail-to-pass: HEAD is not a pull request's merge commit, so set the base input."; exit 1; }
 run="${F2P_RUN:?F2P_RUN must run one test file named by \$F2P_FILE}"
 tests="${F2P_TESTS:-(^|/)__tests__/|(^|/)test_[^/]+$|[._-](test|spec)\.[^/]+$|Tests?\.[^/.]+$}"
 summary="${GITHUB_STEP_SUMMARY:-/dev/null}"
 top="$(git rev-parse --show-toplevel)" || exit 1
 git cat-file -e "$base^{commit}" 2>/dev/null || git fetch -q --no-tags --depth=1 origin "$base" || exit 1
 head="$(git rev-parse HEAD)"
-# A pull_request checkout is the merge commit, so base..HEAD is exactly the PR's change.
-mapfile -t files < <(git diff --name-only --diff-filter=AM "$base" "$head" | grep -E "$tests")
+# --no-renames: a renamed test counts as added.
+mapfile -t files < <(git diff --name-only --no-renames --diff-filter=AM "$base" "$head" | grep -E "$tests")
 if [ "${#files[@]}" -eq 0 ]; then
   echo "fail-to-pass: no test file changed, so there is nothing to prove." | tee -a "$summary"
   exit 0

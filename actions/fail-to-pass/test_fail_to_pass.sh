@@ -33,6 +33,23 @@ ok '[ "$(case_run "echo docs >> README.md" docs)" = 0 ]' 'no test changed is gre
 ok 'grep -q "nothing to prove" "$work/docs.md"' 'and says so'
 ok '[ "$(case_run "$fixed; $proves; git rm -q README.md" del)" = 0 ]' 'a deleted file is ignored'
 ok '[ -z "$(git -C "$work/fix" worktree list | sed 1d)" ]' 'the base worktree is removed'
+# A test renamed and changed in the PR still counts.
+r="$work/ren"; git init -q "$r"; cd "$r" || exit 1
+echo 'add() { echo $(( $1 - $2 )); }' > lib.sh; echo '. ./lib.sh; [ "$(add 2 0)" = 2 ]' > test_old.sh
+git add -A; git commit -qm base; rb="$(git rev-parse HEAD)"
+git mv test_old.sh test_new.sh; eval "$fixed"; echo '[ "$(add 2 2)" = 4 ]' >> test_new.sh; git add -A; git commit -qm pr
+ok '[ "$(F2P_BASE="$rb" bash "$here/fail-to-pass.sh" 2>/dev/null | tail -1)" = "fail-to-pass: 1 of 1 changed test file(s) fail on the base and pass on the PR." ]' 'a renamed test counts'
+cd "$work" || exit 1
+# A merge commit with no F2P_BASE: the base is its first parent, as in a pull_request checkout.
+m="$work/merge"; git init -q -b main "$m"; cd "$m" || exit 1
+echo 'add() { echo $(( $1 - $2 )); }' > lib.sh; git add -A; git commit -qm base
+git switch -qc pr; eval "$fixed; $proves"; git add -A; git commit -qm pr
+git switch -q main; echo more > notes.md; git add -A; git commit -qm "main moves on"
+git merge -q --no-ff -m merge pr
+ok '[ "$(F2P_BASE= bash "$here/fail-to-pass.sh" >/dev/null 2>&1; echo $?)" = 0 ]' 'a merge commit finds its own base'
+git reset -q --hard HEAD^1
+ok '[ "$(F2P_BASE= bash "$here/fail-to-pass.sh" >/dev/null 2>&1; echo $?)" = 1 ]' 'no merge commit and no base is an error'
+cd "$work" || exit 1
 
 echo "test_fail_to_pass: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

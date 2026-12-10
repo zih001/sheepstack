@@ -8,7 +8,7 @@ inputs:
     description: "Extended regex that picks test files from the PR's changed paths. Empty: fail-to-pass.sh's default (__tests__/, test_*, *.test.*, *_test.*, *.spec.*, *Test.*). Set it when tests live in a tests/ folder beside fixtures."
     default: ""
   base:
-    description: "The base commit. Defaults to the pull request's base."
+    description: "The base commit. Defaults to the first parent of the pull request's merge commit, which actions/checkout gives by default."
     default: ""
 runs:
   using: composite
@@ -18,4 +18,4 @@ runs:
       env:
         F2P_RUN: ${{ inputs.run }}
         F2P_TESTS: ${{ inputs.tests }}
-        F2P_BASE: ${{ inputs.base || github.event.pull_request.base.sha }}
+        F2P_BASE: ${{ inputs.base }}
