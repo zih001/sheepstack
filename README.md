@@ -92,6 +92,18 @@ A good corgi nips at heels. sheepstack is opinionated, so know these before you 
 - **Cross-model review.** Small fixes merge themselves only after a reviewer from the other vendor (Claude or Codex) has read them.
 - **Model table.** `dispatch` holds the only list of model names, tiers and effort levels.
 
+## Prove tests in CI
+
+An agent's word that its test failed before the fix is a claim. `actions/fail-to-pass` makes CI check it, the way SWE-bench grades fixes: each test file a PR adds or changes runs on the base branch's code and on the PR. The check is green only when at least one fails on the base and passes on the PR. A test that passes either way doesn't test the change. Add one step to any repo's pull-request CI, after checkout:
+
+```yaml
+- uses: zih001/sheepstack/actions/fail-to-pass@main
+  with:
+    run: <command that runs one test file, named by $F2P_FILE>
+```
+
+`tests:` narrows which changed paths count as tests (see `action.yml`). sheepstack's own CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) uses it. Tests written inside source files (such as Rust's `#[cfg(test)]`) can't be split from the code, so the check can't see them.
+
 ## Fork it
 
 1. Fork the repo. `setup.py` installs from your clone's `origin`, so a fork installs itself; put your fork in place of `zih001/sheepstack` in the install lines.
@@ -100,7 +112,7 @@ A good corgi nips at heels. sheepstack is opinionated, so know these before you 
 4. Bump `version` in `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json` on every skill change. Installed copies update only when it changes.
 5. Keep skills project-neutral, a page or less each. [AGENTS.md](AGENTS.md) has the rules and `python3 skills/skill-graph/graph.py` checks what a script can.
 
-Tests: `python3 scripts/test_setup.py`, `bash scripts/test_prune_merged.sh`, `node hooks/test_ship_guard.js`. Trigger evals: [evals/README.md](evals/README.md). Scheduled tasks the skills own: [schedules.md](schedules.md).
+Tests: `bash scripts/run-test.sh <file>` runs any `test_*` file; CI runs them all on every PR. Trigger evals: [evals/README.md](evals/README.md). Scheduled tasks the skills own: [schedules.md](schedules.md).
 
 ## License
 

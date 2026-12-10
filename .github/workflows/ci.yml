@@ -1,0 +1,25 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Self-tests
+        run: |
+          set -e
+          for f in $(git ls-files | grep -E '(^|/)test_[^/]+\.(js|sh|py)$'); do echo "== $f"; bash scripts/run-test.sh "$f"; done
+      - name: Skill graph
+        run: python3 skills/skill-graph/graph.py
+      - name: Fail-to-pass
+        if: github.event_name == 'pull_request'
+        uses: ./actions/fail-to-pass
+        with:
+          run: bash "$GITHUB_WORKSPACE/scripts/run-test.sh" "$F2P_FILE"
+          tests: '(^|/)test_[^/]+\.(js|sh|py)$'
