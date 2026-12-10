@@ -8,10 +8,29 @@ trap 'rm -rf "$work"' EXIT
 pass=0; fail=0
 ok() { if eval "$1"; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL: $2"; fi; }
 
-ws="$work/ws"; repo="$ws/app"; other="$ws/tool"; t="$ws/app.wt"
+ws="$work/github.com/ws"; repo="$ws/app"; other="$ws/tool"; t="$ws/app.wt"   # github.com: the stale sweep skips other hosts
 export HOME="$work/home" PATH="$work/bin:$PATH" PRS="$work/prs" CLAUDE_PROJECT_DIR="$repo"
 mkdir -p "$HOME" "$work/bin"
-printf '#!/bin/sh\n[ -f "$PRS" ] || exit 1\ncase "$*" in *open*) grep ^OPEN "$PRS" ;; *) grep ^MERGED "$PRS" ;; esac\nexit 0\n' > "$work/bin/gh"
+cat > "$work/bin/gh" <<'STUB'
+#!/bin/sh
+# stands in for gh: answers from $PRS lines, already in the --jq output form the script asks for
+[ -f "$PRS" ] || exit 1
+f() { sed -n "s/^$1 //p" "$PRS"; }
+case "$*" in
+  repo\ view*) echo "o/app main false" ;;
+  api\ user*) echo me ;;
+  api*search/issues*is:issue*) for m in $(f MENTION); do case "$*" in *"\"$m\""*) echo 1; exit 0 ;; esac; done; echo 0 ;;
+  api*search/issues*is:pr*) echo 0 ;;
+  api*protected=true*) f PROTECTED ;;
+  api*/pages*) grep -q ^PAGESFAIL "$PRS" && { echo "HTTP 502" >&2; exit 1; }
+    [ -n "$(f PAGES)" ] && { f PAGES; exit 0; }; echo "HTTP 404" >&2; exit 1 ;;
+  api*/pulls*state=closed*) for m in $(f MERGEDPR); do case "$*" in *":$m "*) echo 7 ;; esac; done ;;
+  api*activity*) for a in $(f ACTIVITY | tr ' ' '='); do b="${a%%=*}"; case "$*" in *"ref=refs/heads/$b "*) echo "$a" | cut -d= -f2- | tr '=' ' '; exit 0 ;; esac; done ;;
+  *open*) grep ^OPEN "$PRS" ;;
+  *) grep ^MERGED "$PRS" ;;
+esac
+exit 0
+STUB
 chmod +x "$work/bin/gh"
 G() { git -C "$repo" -c user.name=t -c user.email=t@t "$@"; }
 for r in "$repo" "$other"; do
@@ -37,10 +56,18 @@ G branch -q nowt; G push -q origin nowt                          # merged branch
 git -C "$other" branch -q merged2; git -C "$other" push -q origin merged2   # a second repo in the workspace
 git init -q --bare "$other-mirror.git"; git -C "$other" push -q "$other-mirror.git" merged2
 git -C "$other" remote set-url --push origin "$other-mirror.git"   # push URL differs: a mirror with the same tip
+old=$(($(date +%s) - 172800))
+for b in stale mentioned guarded gh-pages theirs fresh norec postmerge oldmerged stale2; do   # pushed, no PR
+  c="$(GIT_COMMITTER_DATE="@$old +0000" G commit-tree -p HEAD -m "$b" 'HEAD^{tree}')"; G push -q origin "$c:refs/heads/$b"
+done
+G fetch -q origin
 oid() { G rev-parse "$1"; }
 { for b in done edits ignored private recent unpushed reopened nowt nested busy outside selfwt; do echo "MERGED $b $(oid "$b")"; done
   for c in cdone cwip cother cstash cwt ctag; do echo "MERGED $c $(git -C "$t/claude/$c" rev-parse HEAD)"; done
-  echo "MERGED merged2 $(git -C "$other" rev-parse merged2)"; echo "OPEN reopened x"; echo "CLOSED closed $(oid closed)"; } > "$PRS"
+  echo "MERGED merged2 $(git -C "$other" rev-parse merged2)"; echo "OPEN reopened x"; echo "CLOSED closed $(oid closed)"; echo "MENTION mentioned"; echo "PROTECTED guarded"; echo "PAGES gh-pages"; echo "MERGED postmerge $(oid HEAD)"
+  for b in stale mentioned guarded gh-pages postmerge oldmerged reopened closed; do echo "ACTIVITY $b $old me"; done
+  echo "MERGEDPR oldmerged"
+  echo "ACTIVITY theirs $old bob"; echo "ACTIVITY fresh $(date +%s) me"; } > "$PRS"
 echo x > "$t/edits/new.txt"                                     # untracked file
 git -C "$repo.git" branch -q -D cdone; git -C "$t/claude/cdone" fetch -q --prune   # head branch deleted after merge
 echo x > "$t/claude/cwip/new.txt"                               # a clone with an untracked file keeps it
@@ -67,7 +94,14 @@ ok '[ ! -d "$t/claude/cdone" ] && [ -d "$t/claude/cwip" ]' "merged clone kept, o
 ok '[ -d "$t/claude/cother" ]' "clone of another repo removed"
 ok '[ -d "$t/claude/cstash" ] && [ -d "$t/claude/cwt" ] && [ -d "$t/claude/ctag" ]' "clone with a stash, linked worktree or tag-only commit removed"
 for b in edits ignored private recent unpushed reopened closed nested busy selfwt; do wt "$b" has; br "$b" has; done
-rb reopened has; rb closed has; rb unpushed gone                 # remote tip still equals the merged head
+rb reopened has; rb closed gone; rb unpushed gone   # unpushed: remote tip still equals the merged head
+rb stale gone; for b in mentioned guarded gh-pages theirs fresh norec postmerge oldmerged; do rb "$b" has; done
+ok 'grep -q "stale origin/stale at " "$log"' "log lacks the stale branch"
+for b in "mentioned: an open issue" "theirs: last pushed by bob" "norec: no push record" "oldmerged: a PR from it merged"; do
+  ok 'grep -q "kept origin/$b" "$log"' "log lacks: kept origin/$b"
+done
+echo "PAGESFAIL" >> "$PRS"; echo "ACTIVITY stale2 $old me" >> "$PRS"; bash "$here/prune-merged.sh" --yes "$ws" > /dev/null
+rb stale2 has; sed -i '/^PAGESFAIL/d' "$PRS"; bash "$here/prune-merged.sh" --yes "$ws" > /dev/null; rb stale2 gone   # a Pages 502 holds all
 ok '! git -C "$other" show-ref -q refs/heads/merged2' "second repo not pruned"
 ok 'git -C "$other-mirror.git" show-ref -q refs/heads/merged2' "mirror branch deleted though its PRs were never checked"
 ok 'G show-ref -q refs/heads/main || G show-ref -q refs/heads/master' "main checkout branch gone"
