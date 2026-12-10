@@ -1,6 +1,7 @@
 name: ci
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited] # edited: a new 'no-test:' line reruns the check
   push:
     branches: [main]
 permissions:
