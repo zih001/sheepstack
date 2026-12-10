@@ -6,7 +6,7 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 pass=0; fail=0
 ok() { if eval "$1"; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL: $2"; fi; }
-unset GITHUB_STEP_SUMMARY GITHUB_EVENT_NAME GITHUB_SHA F2P_TESTS # CI sets these for the real check
+unset GITHUB_STEP_SUMMARY GITHUB_EVENT_NAME GITHUB_SHA F2P_TESTS F2P_BASE # set when the real check runs this
 export F2P_RUN='bash "$F2P_FILE"' GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 
 buggy='echo "add() { echo \$(( \$1 - \$2 )); }" > lib.sh'
