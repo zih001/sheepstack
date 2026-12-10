@@ -7,6 +7,9 @@ inputs:
   tests:
     description: "Extended regex that picks test files from the PR's changed paths. Empty: the default in fail-to-pass.sh."
     default: ""
+  source:
+    description: "Extended regex for code paths. A PR that changes one with no test goes red unless its body has a 'no-test: <reason>' line. Empty: the default in fail-to-pass.sh."
+    default: ""
   base:
     description: "The base commit or ref. Empty: the first parent of the default pull_request checkout's merge commit; set it for any other event or checkout."
     default: ""
@@ -18,4 +21,6 @@ runs:
       env:
         F2P_RUN: ${{ inputs.run }}
         F2P_TESTS: ${{ inputs.tests }}
+        F2P_SOURCE: ${{ inputs.source }}
         F2P_BASE: ${{ inputs.base }}
+        F2P_BODY: ${{ github.event.pull_request.body }}
