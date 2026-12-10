@@ -74,9 +74,13 @@ function verifyGap(body) {
   const refs = (body || '').match(/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+(?:\S*#\d+|https:\/\/github\.com\/\S+\/issues\/\d+)/gi) || [];
   const key = (s) => { const u = /github\.com\/([^/\s]+\/[^/\s]+)\/issues\/(\d+)$/.exec(s); return u ? `${u[1]}#${u[2]}` : s.replace(/^\S+\s+/, ''); };
   const tickets = Math.max(1, new Set(refs.map((s) => key(s).toLowerCase())).size);
-  if (lines >= tickets) return null;
-  return `the PR body's "## sheepstack" section has ${lines} verify line(s) for ${tickets} ticket(s). ` +
+  if (lines < tickets) return `the PR body's "## sheepstack" section has ${lines} verify line(s) for ${tickets} ticket(s). ` +
     'Run sheepstack verify and add one line per ticket: "verify: <link to its PR comment>" or "verify: skipped: <reason>" (ship-pr step 5).';
+  // A skipped test is judged by a reviewer who isn't the author before the PR ships.
+  const has = (re) => new RegExp(START + re, 'mi').test(body || '');
+  if (has(String.raw`[ \t]*no-test:[ \t]*\S`) && !has(String.raw`[ \t]*no-test review:[ \t]*https:\/\/\S`))
+    return 'the PR body has a "no-test:" line but no "no-test review: <link>" line. Have its reason judged (sheepstack review step 5c) and link the verdict.';
+  return null;
 }
 
 // Read with REST (cloud sessions refuse GraphQL).
