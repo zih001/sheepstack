@@ -8,7 +8,7 @@ trap 'rm -rf "$work"' EXIT
 pass=0; fail=0
 ok() { if eval "$1"; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL: $2"; fi; }
 
-ws="$work/ws"; repo="$ws/app"; other="$ws/tool"; t="$ws/app.wt"
+ws="$work/github.com/ws"; repo="$ws/app"; other="$ws/tool"; t="$ws/app.wt"   # github.com: the stale sweep skips other hosts
 export HOME="$work/home" PATH="$work/bin:$PATH" PRS="$work/prs" CLAUDE_PROJECT_DIR="$repo"
 mkdir -p "$HOME" "$work/bin"
 cat > "$work/bin/gh" <<'STUB'
@@ -24,6 +24,7 @@ case "$*" in
   api*protected=true*) f PROTECTED ;;
   api*/pages*) grep -q ^PAGESFAIL "$PRS" && { echo "HTTP 502" >&2; exit 1; }
     [ -n "$(f PAGES)" ] && { f PAGES; exit 0; }; echo "HTTP 404" >&2; exit 1 ;;
+  api*pulls?state=closed*) for m in $(f MERGEDPR); do case "$*" in *":$m&"*) echo 1; exit 0 ;; esac; done; echo 0 ;;
   api*activity*) for a in $(f ACTIVITY | tr ' ' '='); do b="${a%%=*}"; case "$*" in *"refs/heads/$b&"*) echo "$a" | cut -d= -f2- | tr '=' ' '; exit 0 ;; esac; done ;;
   *open*) grep ^OPEN "$PRS" ;;
   *) grep ^MERGED "$PRS" ;;
@@ -56,16 +57,16 @@ git -C "$other" branch -q merged2; git -C "$other" push -q origin merged2   # a 
 git init -q --bare "$other-mirror.git"; git -C "$other" push -q "$other-mirror.git" merged2
 git -C "$other" remote set-url --push origin "$other-mirror.git"   # push URL differs: a mirror with the same tip
 old=$(($(date +%s) - 172800))
-for b in stale mentioned guarded wfnamed rel/1.x gh-pages theirs fresh norec postmerge stale2; do   # pushed, no PR
+for b in stale mentioned guarded gh-pages theirs fresh norec postmerge oldmerged stale2; do   # pushed, no PR
   c="$(GIT_COMMITTER_DATE="@$old +0000" G commit-tree -p HEAD -m "$b" 'HEAD^{tree}')"; G push -q origin "$c:refs/heads/$b"
 done
-mkdir -p "$repo/.github/workflows"; echo "on: {push: {branches: [wfnamed, 'rel/**']}}" > "$repo/.github/workflows/ci.yml"
-G add .github; G commit -q -m wf; G push -q origin HEAD:main; G fetch -q origin
+G fetch -q origin
 oid() { G rev-parse "$1"; }
 { for b in done edits ignored private recent unpushed reopened nowt nested busy outside selfwt; do echo "MERGED $b $(oid "$b")"; done
   for c in cdone cwip cother cstash cwt ctag; do echo "MERGED $c $(git -C "$t/claude/$c" rev-parse HEAD)"; done
   echo "MERGED merged2 $(git -C "$other" rev-parse merged2)"; echo "OPEN reopened x"; echo "CLOSED closed $(oid closed)"; echo "MENTION mentioned"; echo "PROTECTED guarded"; echo "PAGES gh-pages"; echo "MERGED postmerge $(oid HEAD)"
-  for b in stale mentioned guarded wfnamed rel/1.x gh-pages norec2 postmerge reopened closed; do echo "ACTIVITY $b $old me"; done
+  for b in stale mentioned guarded gh-pages postmerge oldmerged reopened closed; do echo "ACTIVITY $b $old me"; done
+  echo "MERGEDPR oldmerged"
   echo "ACTIVITY theirs $old bob"; echo "ACTIVITY fresh $(date +%s) me"; } > "$PRS"
 echo x > "$t/edits/new.txt"                                     # untracked file
 git -C "$repo.git" branch -q -D cdone; git -C "$t/claude/cdone" fetch -q --prune   # head branch deleted after merge
@@ -94,9 +95,9 @@ ok '[ -d "$t/claude/cother" ]' "clone of another repo removed"
 ok '[ -d "$t/claude/cstash" ] && [ -d "$t/claude/cwt" ] && [ -d "$t/claude/ctag" ]' "clone with a stash, linked worktree or tag-only commit removed"
 for b in edits ignored private recent unpushed reopened closed nested busy selfwt; do wt "$b" has; br "$b" has; done
 rb reopened has; rb closed gone; rb unpushed gone   # unpushed: remote tip still equals the merged head
-rb stale gone; for b in mentioned guarded wfnamed rel/1.x gh-pages theirs fresh norec postmerge; do rb "$b" has; done
+rb stale gone; for b in mentioned guarded gh-pages theirs fresh norec postmerge oldmerged; do rb "$b" has; done
 ok 'grep -q " o/app stale [0-9a-f]" "$HOME/.claude/sheepstack-pruned-branches.log" && grep -q "stale origin/stale at " "$log"' "deletion log lacks stale"
-for b in "mentioned: an open issue" "rel/1.x: workflow glob rel/" "theirs: last pushed by bob" "norec: no push record" "wfnamed: a workflow names it"; do
+for b in "mentioned: an open issue" "theirs: last pushed by bob" "norec: no push record" "oldmerged: a PR from it merged"; do
   ok 'grep -q "kept origin/$b" "$log"' "log lacks: kept origin/$b"
 done
 echo "PAGESFAIL" >> "$PRS"; echo "ACTIVITY stale2 $old me" >> "$PRS"; bash "$here/prune-merged.sh" --yes "$ws" > /dev/null
