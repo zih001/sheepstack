@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Fails a PR that adds a comment longer than one short line; inputs are in action.yml.
-import os, re, subprocess, sys
+import io, os, re, subprocess, sys, tokenize
 
 HASH = "py sh bash zsh rb pl r yml yaml toml tf ps1 nix cmake mk".split()
 SLASH = "js jsx ts tsx mjs cjs go rs c h cc cpp hpp java kt kts swift cs scala dart php groovy zig".split()
@@ -58,6 +58,33 @@ def comment(line, mark, state):
     return s[len(mark):].strip() if s.startswith(mark) else False
 
 
+def literal_lines(src, ext):
+    """Line numbers inside multi-line strings, heredocs or template literals, which hold data, not comments."""
+    inside = set()
+    if ext == "py":
+        try:
+            for tok in tokenize.generate_tokens(io.StringIO(src).readline):
+                if tok.type == tokenize.STRING or tok.type == getattr(tokenize, "FSTRING_MIDDLE", -1):
+                    inside.update(range(tok.start[0] + 1, tok.end[0] + 1))
+        except (tokenize.TokenError, SyntaxError):
+            pass
+        return inside
+    end, tick = None, False
+    for n, line in enumerate(src.splitlines(), 1):
+        if end is not None:
+            inside.add(n)
+            end = None if line.strip() == end else end
+        elif tick:
+            inside.add(n)
+        if ext in ("sh", "bash", "zsh") and end is None and n not in inside:
+            m = re.search(r"(?<!<)<<(?!<)-?\s*['\"]?(\w+)", line)
+            end = m.group(1) if m else None
+        if ext in ("js", "jsx", "ts", "tsx", "mjs", "cjs"):
+            # shortcut: counts backticks per line, so one inside a quote or comment can flip it; use a tokenizer if that bites.
+            tick ^= len(re.findall(r"(?<!\\)`", line)) % 2 == 1
+    return inside
+
+
 def added_lines(base):
     """Maps each added or modified file to the line numbers the PR added."""
     diff = git("-c", "core.quotePath=false", "diff", "-U0", "--no-renames", "--diff-filter=AM", base, "HEAD")
@@ -81,8 +108,10 @@ def main():
             continue
         # Walks the whole file so blocks opened above the PR's lines keep their state; only added lines count.
         state, legal, run = {"doc": False, "skip": False, "block": False}, False, []
-        for n, line in enumerate(git("show", f"HEAD:{path}").splitlines() + [""], 1):
-            text = comment(line, mark, state)
+        src = git("show", f"HEAD:{path}")
+        literal = literal_lines(src, ext)
+        for n, line in enumerate(src.splitlines() + [""], 1):
+            text = False if n in literal else comment(line, mark, state)
             legal = text is not False and (legal or bool(text and LEGAL.match(text)))
             if text is False or text is None or legal or n not in added or ALLOW.match(text):
                 if len(run) > 1:

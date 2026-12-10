@@ -36,5 +36,10 @@ is 0 a.py '# /// script\n# dependencies = []\n# ///\nx = 1\n' '# /// script\n# d
 is 0 a.js 'f()\n' '// Copyright (c) 2026 Someone\n// Permission is hereby granted, free of charge,\n// to any person obtaining a copy\nf()\n' 'a whole license header passes'
 is 1 a.go 'f()\n/* old\n*/\n' 'f()\n/* old\nnew line one\nnew line two\n*/\n' 'new lines inside an old /* */ block count'
 
+is 0 a.py 'x = 1\n' 'x = 1\ntext = """\n# Heading\n# Subheading\n"""\n' 'lines inside a Python string pass'
+is 0 a.sh 'f\n' 'cat <<EOF\n# Heading\n# Subheading\nEOF\nf\n' 'lines inside a heredoc pass'
+is 0 a.js 'f()\n' 'const t = `\n# Heading\n# Subheading\n`\nf()\n' 'lines inside a template literal pass'
+is 1 a.sh 'f\n' 'cat <<EOF\nx\nEOF\n# one\n# two\nf\n' 'comments after a heredoc still count'
+
 echo "comment-cap self-test: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
