@@ -77,7 +77,7 @@ def literal_lines(src, ext):
         elif tick:
             inside.add(n)
         if ext in ("sh", "bash", "zsh") and end is None and n not in inside:
-            m = re.search(r"(?<!<)<<(?!<)-?\s*['\"]?(\w+)", line)
+            m = None if re.search(r"\(\([^)]*<<", line) else re.search(r"(?<!<)<<(?!<)-?\s*['\"]?([A-Za-z_]\w*)", line)
             end = m.group(1) if m else None
         if ext in ("js", "jsx", "ts", "tsx", "mjs", "cjs"):
             # shortcut: counts backticks per line, so one inside a quote or comment can flip it; use a tokenizer if that bites.

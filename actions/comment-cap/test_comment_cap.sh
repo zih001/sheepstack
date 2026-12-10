@@ -41,5 +41,7 @@ is 0 a.sh 'f\n' 'cat <<EOF\n# Heading\n# Subheading\nEOF\nf\n' 'lines inside a h
 is 0 a.js 'f()\n' 'const t = `\n# Heading\n# Subheading\n`\nf()\n' 'lines inside a template literal pass'
 is 1 a.sh 'f\n' 'cat <<EOF\nx\nEOF\n# one\n# two\nf\n' 'comments after a heredoc still count'
 
+is 1 a.sh 'f\n' 'mask=$((1 << 8))\nn=$((x << y))\n# one\n# two\nf\n' 'an arithmetic shift is not a heredoc'
+
 echo "comment-cap self-test: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
