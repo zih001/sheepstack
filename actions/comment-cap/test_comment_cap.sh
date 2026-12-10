@@ -29,6 +29,7 @@ is 0 a.py 'x = 1\n' 'import os  # noqa: F401\n# type: ignore\n# SPDX-License-Ide
 is 0 a.py 'x = 1\n' '# /// script\n# dependencies = ["a"]\n# ///\nx = 1\n' 'PEP 723 metadata passes'
 is 0 a.ts 'f()\n' '/**\n * Adds two numbers.\n * @param a first\n */\nf()\n' 'an API doc comment passes'
 is 0 a.rs 'f()\n' '/// Adds two.\n/// Panics on overflow.\nf()\n' 'a /// doc comment passes'
+is 0 a.ts 'x\n' 'const y = a\n  * b\nf()\ng()\n' 'a line starting with * in code is not a comment'
 is 1 a.py 'x = 1\n' '# fine\nx = 1\n# note one\n# note two\n' 'the failing block is found after a passing one'
 
 echo "comment-cap self-test: $pass passed, $fail failed"

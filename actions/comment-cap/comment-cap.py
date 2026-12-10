@@ -7,7 +7,6 @@ SLASH = "js jsx ts tsx mjs cjs go rs c h cc cpp hpp java kt kts swift cs scala d
 DASH = "sql lua hs elm".split()
 MARK = {**{e: "#" for e in HASH}, **{e: "//" for e in SLASH}, **{e: "--" for e in DASH}}
 SKIP = re.compile(r"(^|/)(vendor|node_modules|third_party|dist|build)/|\.min\.")
-# Comments that are tooling, legal text or tracked debt, not prose.
 ALLOW = re.compile(
     r"^(shortcut:|ponytail:|SPDX-|Copyright|Licensed |!|-\*-|noqa|type:\s*ignore|pyright:|mypy:|pylint:|ruff:"
     r"|fmt:|isort:|eslint-|prettier-ignore|biome-ignore|@ts-|tslint:|nolint|NOLINT|go:|\+build|shellcheck "
@@ -52,7 +51,7 @@ def comment(line, mark, state):
             return None
         if s.startswith(("///", "//!")):
             return None
-        if state["block"] or s.startswith(("/*", "*")):
+        if state["block"] or s.startswith("/*"):
             state["block"] = "*/" not in s
             text = re.sub(r"^(/\*|\*/|\*)|\*/$", "", s).strip()
             return None if ALLOW.match(text) else text
