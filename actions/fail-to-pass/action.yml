@@ -1,0 +1,21 @@
+name: fail-to-pass
+description: "Proves a PR's changed tests test its change: each runs on the PR and on the base commit's code, and at least one must fail on the base and pass on the PR (SWE-bench's FAIL_TO_PASS)."
+inputs:
+  run:
+    description: "Shell command that runs one test file, named by $F2P_FILE, from the repo root. It runs in this checkout twice per file: as the PR, then with the base commit's tracked files and the PR's tests on top. Untracked files (installed dependencies) stay; build what you test inside the command, or the base run tests the PR's build. Tracked files are reset to the PR's commit afterwards."
+    required: true
+  tests:
+    description: "Extended regex that picks test files from the PR's changed paths. Empty: the default in fail-to-pass.sh."
+    default: ""
+  base:
+    description: "The base commit or ref. Empty: the first parent of the default pull_request checkout's merge commit; set it for any other event or checkout."
+    default: ""
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: bash "$GITHUB_ACTION_PATH/fail-to-pass.sh"
+      env:
+        F2P_RUN: ${{ inputs.run }}
+        F2P_TESTS: ${{ inputs.tests }}
+        F2P_BASE: ${{ inputs.base }}

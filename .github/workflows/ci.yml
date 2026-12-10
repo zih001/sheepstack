@@ -1,0 +1,24 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+env:
+  # Runs one test file, named by $F2P_FILE. Python runs under uv for its inline dependencies.
+  RUN_TEST: 'case "$F2P_FILE" in *.js) node "$F2P_FILE" ;; *.py) uv run --quiet "$F2P_FILE" ;; *) bash "$F2P_FILE" ;; esac'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Self-tests
+        run: git ls-files -z | grep -zE '(^|/)test_[^/]*\.(js|sh|py)$' | xargs -0 -n1 bash -c 'export F2P_FILE="$1"; echo "== $1"; eval "$RUN_TEST"' _
+      - name: Fail-to-pass
+        if: github.event_name == 'pull_request'
+        uses: ./actions/fail-to-pass
+        with:
+          run: ${{ env.RUN_TEST }}
