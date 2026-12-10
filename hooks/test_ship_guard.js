@@ -35,6 +35,7 @@ assert.ok(g.verifyGap('Closes #1\nno-test: only shows on a device\n' + ok).inclu
 assert.strictEqual(g.verifyGap('Closes #1\nno-test: only shows on a device\nno-test review: https://github.com/o/r/pull/1#issuecomment-2\n' + ok), null, 'no-test with review');
 assert.ok(g.verifyGap('Closes #1\nno-test: x\nno-test review: pending\n' + ok), 'review must be a link');
 assert.strictEqual(g.verifyGap('Closes #1\nAdd a `no-test:` line when needed.\n' + ok), null, 'a mention in prose is not a claim');
+for (const odd of ['\fno-test: x', 'no-test:\u00a0', 'no-test:\ufeff']) assert.ok(g.verifyGap('Closes #1\n' + odd + '\n' + ok), JSON.stringify(odd) + ' still needs review');
 
 // target: which commands ship a PR.
 assert.deepStrictEqual(g.target('gh pr merge 66 --squash'), { repo: null, n: '66' });

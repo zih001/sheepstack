@@ -1,5 +1,5 @@
 name: fail-to-pass
-description: "Proves a PR's changed tests test its change: each runs on the PR and on the base commit's code, and at least one must fail on the base and pass on the PR (SWE-bench's FAIL_TO_PASS)."
+description: "Proves a PR's changed tests test its change: each runs on the PR and on the base commit's code, and at least one must fail on the base and pass on the PR (SWE-bench's FAIL_TO_PASS). A pull request that changes code with no test goes red unless its body gives a 'no-test: <reason>' line."
 inputs:
   run:
     description: "Shell command that runs one test file, named by $F2P_FILE, from the repo root. It runs in this checkout twice per file: as the PR, then with the base commit's tracked files and the PR's tests on top. Untracked files (installed dependencies) stay; build what you test inside the command, or the base run tests the PR's build. Tracked files are reset to the PR's commit afterwards."

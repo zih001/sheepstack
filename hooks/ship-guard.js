@@ -1,8 +1,9 @@
 // sheepstack ship guard. Logs the skills a Claude Code session invokes (Skill tool
 // calls and /plugin:skill prompts) and the SKILL.md files it reads, then, before a
-// Bash call, refuses a PR that is or goes ready without its verify lines, a
-// "Skills used:" or "Planned with:" line naming a skill this session never ran,
-// and a "Planned with:" ticket without its Model and Check lines. It sees Bash calls
+// Bash call, refuses a PR that is or goes ready without its verify lines, a "no-test:"
+// line without its "no-test review:" link, a "Skills used:" or "Planned with:" line
+// naming a skill this session never ran, and a "Planned with:" ticket without its
+// Model and Check lines. It sees Bash calls
 // (gh api graphql included) and GitHub MCP PR and issue tools; the web UI passes unchecked.
 const fs = require('fs');
 const os = require('os');
@@ -66,7 +67,7 @@ function lineGap(body) {
     `it has no ${missing.map((l) => `"${l}:"`).join(', ')} line. Add them (ticket step 2).` : null;
 }
 
-// A refusal reason when the body has fewer verify lines than tickets, else null.
+// A refusal reason when the body has fewer verify lines than tickets, or a no-test line without its review link, else null.
 function verifyGap(body) {
   const sec = new RegExp(START + String.raw`## sheepstack[ \t]*$([\s\S]*?)(?=^## |(?![\s\S]))`, 'm').exec(body || '');
   const lines = sec ? (sec[1].match(/^[ \t]*verify:[ \t]*(https:\/\/\S|skipped:[ \t]*\S)/gmi) || []).length : 0;
@@ -76,9 +77,10 @@ function verifyGap(body) {
   const tickets = Math.max(1, new Set(refs.map((s) => key(s).toLowerCase())).size);
   if (lines < tickets) return `the PR body's "## sheepstack" section has ${lines} verify line(s) for ${tickets} ticket(s). ` +
     'Run sheepstack verify and add one line per ticket: "verify: <link to its PR comment>" or "verify: skipped: <reason>" (ship-pr step 5).';
-  // A skipped test is judged by a reviewer who isn't the author before the PR ships.
-  const has = (re) => new RegExp(START + re, 'mi').test(body || '');
-  if (has(String.raw`[ \t]*no-test:[ \t]*\S`) && !has(String.raw`[ \t]*no-test review:[ \t]*https:\/\/\S`))
+  // A skipped test is judged by a reviewer who isn't the author before the PR ships. Not lineRe:
+  // it must catch every line actions/fail-to-pass/fail-to-pass.sh accepts as a reason, and no more.
+  const has = (re) => new RegExp(START + re, 'm').test(body || '');
+  if (has(String.raw`\s*no-test:`) && !has(String.raw`[ \t]*no-test review:[ \t]*https:\/\/\S`))
     return 'the PR body has a "no-test:" line but no "no-test review: <link>" line. Have its reason judged (sheepstack review step 5c) and link the verdict.';
   return null;
 }
