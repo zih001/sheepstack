@@ -11,8 +11,6 @@
 # own checkout, an open PR on the same name. A closed but unmerged PR is not merged. Each hold prints its reason.
 # Stale origin branch: never had a merged PR, has no open PR, and its last push (GitHub's activity log) was yours and
 # over a day ago. Held: the default, protected, the Pages source, one an open issue or PR names, any gh failure.
-# Each delete is first appended to ~/.claude/sheepstack-pruned-branches.log with its tip; from that machine,
-# `git push origin refs/sheepstack-pruned/<branch>:refs/heads/<branch>` restores it within 30 days.
 # A repo is skipped quietly when gh is missing, offline, not authed or origin isn't on GitHub. Linux and Git Bash.
 # Test: scripts/test_prune_merged.sh.
 set -uo pipefail
@@ -114,7 +112,7 @@ prune() {   # $1: a main checkout, pwd form
 }
 
 stale_remote() {   # called from prune: uses its MAIN, origin, open, merged, prs
-  local slug def fork me keep pages cut br tip at who n c p log="$HOME/.claude/sheepstack-pruned-branches.log"
+  local slug def fork me keep pages cut br tip at who n c p
   # a long-lived branch (release, develop) must be protected: nothing else marks it. Any doubt skips the sweep:
   # another host (gh api would ask github.com), a fork (its branches may head upstream PRs this list can't see),
   # the open-PR list at its 2000 cap (two lines a PR), a failed lookup
@@ -128,10 +126,6 @@ stale_remote() {   # called from prune: uses its MAIN, origin, open, merged, prs
   if pages="$(timeout 60 gh api "repos/$slug/pages" --jq .source.branch 2>&1)"; then keep+=$'\n'"$pages"
   else grep -q 'HTTP 404' <<< "$pages" || return 0; fi   # only "no Pages site" is not a failure
   keep+=$'\n'"$def"$'\n'gh-pages   # gh-pages too: a token without Pages access can read 404
-  # each delete keeps a local ref to its tip for 30 days, so the commit outlives gc; then the ref goes
-  [ -f "$log" ] && awk -v d="$(date -u -d '30 days ago' +%FT%TZ 2> /dev/null)" -v s="$slug" '$1 < d && $2 == s {print $3}' "$log" |
-    while read -r br; do git -C "$MAIN" update-ref -d "refs/sheepstack-pruned/$br" 2> /dev/null; done
-  mkdir -p "$HOME/.claude"
   cut=$(($(date +%s) - 86400))
   git -C "$MAIN" for-each-ref --format='%(refname:lstrip=3) %(objectname)' refs/remotes/origin | while read -r br tip; do
     [ "$br" = HEAD ] || [ -n "${open[$br]:-}" ] || [ -n "${merged[$br]:-}" ] || grep -Fqx -- "$br" <<< "$keep" && continue
@@ -153,10 +147,6 @@ stale_remote() {   # called from prune: uses its MAIN, origin, open, merged, prs
     done
     if [ "$n" != 0 ]; then echo "kept origin/$br: an open issue or PR names it (or search failed)"; continue; fi
     echo "stale origin/$br at $tip"
-    if [ $YES = 1 ]; then   # the restore record goes first; no record, no delete
-      echo "$(date -u +%FT%TZ) $slug $br $tip" >> "$log" && git -C "$MAIN" update-ref "refs/sheepstack-pruned/$br" "$tip" ||
-        { echo "kept origin/$br: can't record its tip"; continue; }
-    fi
     do_ git -C "$MAIN" push -q --force-with-lease="refs/heads/$br:$tip" origin --delete "$br"
   done
 }

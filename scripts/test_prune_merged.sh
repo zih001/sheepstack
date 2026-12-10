@@ -96,8 +96,7 @@ ok '[ -d "$t/claude/cstash" ] && [ -d "$t/claude/cwt" ] && [ -d "$t/claude/ctag"
 for b in edits ignored private recent unpushed reopened closed nested busy selfwt; do wt "$b" has; br "$b" has; done
 rb reopened has; rb closed gone; rb unpushed gone   # unpushed: remote tip still equals the merged head
 rb stale gone; for b in mentioned guarded gh-pages theirs fresh norec postmerge oldmerged; do rb "$b" has; done
-ok 'grep -q " o/app stale [0-9a-f]" "$HOME/.claude/sheepstack-pruned-branches.log" && grep -q "stale origin/stale at " "$log"' "deletion log lacks stale"
-ok 'G show-ref -q refs/sheepstack-pruned/stale' "no restore ref for stale"
+ok 'grep -q "stale origin/stale at " "$log"' "log lacks the stale branch"
 for b in "mentioned: an open issue" "theirs: last pushed by bob" "norec: no push record" "oldmerged: a PR from it merged"; do
   ok 'grep -q "kept origin/$b" "$log"' "log lacks: kept origin/$b"
 done
