@@ -17,15 +17,15 @@ cat > "$work/bin/gh" <<'STUB'
 [ -f "$PRS" ] || exit 1
 f() { sed -n "s/^$1 //p" "$PRS"; }
 case "$*" in
-  repo\ view*) echo "o/app main" ;;
+  repo\ view*) echo "o/app main false" ;;
   api\ user*) echo me ;;
   api*search/issues*is:issue*) for m in $(f MENTION); do case "$*" in *"\"$m\""*) echo 1; exit 0 ;; esac; done; echo 0 ;;
   api*search/issues*is:pr*) echo 0 ;;
   api*protected=true*) f PROTECTED ;;
   api*/pages*) grep -q ^PAGESFAIL "$PRS" && { echo "HTTP 502" >&2; exit 1; }
     [ -n "$(f PAGES)" ] && { f PAGES; exit 0; }; echo "HTTP 404" >&2; exit 1 ;;
-  api*pulls?state=closed*) for m in $(f MERGEDPR); do case "$*" in *":$m&"*) echo 1; exit 0 ;; esac; done; echo 0 ;;
-  api*activity*) for a in $(f ACTIVITY | tr ' ' '='); do b="${a%%=*}"; case "$*" in *"refs/heads/$b&"*) echo "$a" | cut -d= -f2- | tr '=' ' '; exit 0 ;; esac; done ;;
+  api*/pulls*state=closed*) for m in $(f MERGEDPR); do case "$*" in *":$m "*) echo 7 ;; esac; done ;;
+  api*activity*) for a in $(f ACTIVITY | tr ' ' '='); do b="${a%%=*}"; case "$*" in *"ref=refs/heads/$b "*) echo "$a" | cut -d= -f2- | tr '=' ' '; exit 0 ;; esac; done ;;
   *open*) grep ^OPEN "$PRS" ;;
   *) grep ^MERGED "$PRS" ;;
 esac
@@ -97,6 +97,7 @@ for b in edits ignored private recent unpushed reopened closed nested busy selfw
 rb reopened has; rb closed gone; rb unpushed gone   # unpushed: remote tip still equals the merged head
 rb stale gone; for b in mentioned guarded gh-pages theirs fresh norec postmerge oldmerged; do rb "$b" has; done
 ok 'grep -q " o/app stale [0-9a-f]" "$HOME/.claude/sheepstack-pruned-branches.log" && grep -q "stale origin/stale at " "$log"' "deletion log lacks stale"
+ok 'G show-ref -q refs/sheepstack-pruned/stale' "no restore ref for stale"
 for b in "mentioned: an open issue" "theirs: last pushed by bob" "norec: no push record" "oldmerged: a PR from it merged"; do
   ok 'grep -q "kept origin/$b" "$log"' "log lacks: kept origin/$b"
 done
