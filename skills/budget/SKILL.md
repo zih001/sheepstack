@@ -13,7 +13,7 @@ These rules win over any pack file a sheepstack skill tells you to follow (every
 - **egm reviews:** at most 3 reviewer personas per stage. Run the stages in order and skip any stage the size rule doesn't need.
 - **Codex accounts:** when the owner has two, use the first until it runs out, cloud Codex reviews included, then switch to the second. Don't check usage percentages first. On the second, run a local `codex review` rather than the cloud review.
 - **Cursor-only steps:** skip any pack step that calls Cursor tools sheepstack doesn't install: `/deslop`, `control-ui` and `control-cli` (sheepstack's `verify` skill replaces both), Cursor's `/loop`, Automations and Bugbot.
-- **Skipped pstack passes:** `no-comments` and `technical-writing`, which `poteto-mode` runs before review and on PR text. sheepstack's `review` (ponytail-review) covers the diff.
+- **Skipped pstack pass:** `technical-writing`, which `poteto-mode` runs on PR text. sheepstack's `review` runs `no-comments` itself.
 - **No standing work:** start no automations, scheduled tasks or background loops a pack suggests unless the owner asks. The owner-approved tasks sheepstack skills own are listed in sheepstack's `schedules.md`.
 
 If a pack step can't run inside these limits, do the smaller version and say what you cut.
