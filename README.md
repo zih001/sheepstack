@@ -102,7 +102,7 @@ An agent's word that its test failed before the fix is a claim. `actions/fail-to
     run: <command that runs one test file, named by $F2P_FILE>
 ```
 
-`tests:` sets which changed paths count as tests, and `base:` the base for anything but a default pull-request checkout (see `action.yml`). A PR that changes only tests, or no code, passes with a note. One that changes code with no test goes red unless its body has a `no-test: <reason>` line, which sheepstack's `review` has another model judge; add `edited` to the workflow's `pull_request` types so adding that line reruns the check. Tests written inside source files (such as Rust's `#[cfg(test)]`) can't be split from the code, so the check can't see them. sheepstack's own CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) uses it.
+`tests:` sets which changed paths count as tests, and `base:` the base for anything but a default pull-request checkout (see `action.yml`). A PR that changes no code outside its tests passes with a note, even if it also changes docs. One that changes code with no test goes red unless its body has a `no-test: <reason>` line, which sheepstack's `review` has another model judge; add `edited` to the workflow's `pull_request` types so adding that line reruns the check. Tests written inside source files (such as Rust's `#[cfg(test)]`) can't be split from the code, so the check can't see them. sheepstack's own CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) uses it.
 
 ## Cap comments in CI
 
