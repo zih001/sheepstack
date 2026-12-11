@@ -2,8 +2,8 @@
 # SWE-bench's FAIL_TO_PASS for one PR: each test file the PR adds or changes runs on the PR, then
 # on the base commit's code with the PR's tests on top, in the same checkout (so installed
 # dependencies stay). Green when at least one fails on the base and passes on the PR; red when none
-# does, or when a changed test fails on the PR. Green with a note when no code outside the tests
-# changed. Code changed with no test: red on a pull request, unless its body has a
+# does, or when a changed test fails on the PR. Green with a note when the only code changed is tests, or nothing
+# that looks like code. Code changed with no test: red on a pull request, unless its body has a
 # 'no-test: <reason>' line.
 # Env: F2P_BASE (base commit; empty: the pull_request merge commit's first parent), F2P_RUN (runs
 # one test file, named by $F2P_FILE), F2P_TESTS and F2P_SOURCE (regexes for test and code paths;
