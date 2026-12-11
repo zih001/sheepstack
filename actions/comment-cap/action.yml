@@ -1,0 +1,17 @@
+name: comment-cap
+description: "Fails a PR that adds a code comment longer than one short line. Only the PR's added lines count, so old comments never block. Tooling pragmas, license headers, shortcut: debt notes, lone links and API doc comments (///, //!, /** */) pass."
+inputs:
+  base:
+    description: "The base commit or ref. Empty: the first parent of the default pull_request checkout's merge commit; set it for any other event or checkout."
+    default: ""
+  max:
+    description: "Longest comment text allowed on one line, in characters."
+    default: "120"
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: python3 "$GITHUB_ACTION_PATH/comment-cap.py"
+      env:
+        CC_BASE: ${{ inputs.base }}
+        CC_MAX: ${{ inputs.max }}

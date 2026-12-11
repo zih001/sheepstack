@@ -2,6 +2,7 @@
 
 sheepstack's plugin ships one hook, `hooks/ship-guard.js` (`hooks/hooks.json`, for Claude Code and Codex; `hooks/claude-hooks.json`, Claude Code only, adds GitHub MCP PR and issue tools and the read log). It logs each skill a Claude Code session invokes, by the Skill tool or a typed `/plugin:skill`, and each `skills/<skill>/SKILL.md` it opens with the Read tool. Before a Bash call, or a GitHub MCP tool that creates, updates or merges a PR or writes an issue (`issue_write`), it refuses:
 - A PR that is or goes ready (marked ready, merged, opened without `--draft`, or a ready PR's body edited) while the body's `## sheepstack` section has fewer `verify:` lines than the tickets it closes. So every PR opens as a draft.
+- The same, when the body has a `no-test:` line (the fail-to-pass check's reason for a code change with no test) but no `no-test review: <link>` line to a verdict by a reviewer who isn't the author (`review` step 5c).
 - Opening or editing a PR whose `Skills used:` line, or creating or editing an issue whose `Planned with:` line, names a skill the session never invoked. Skills already on the current body's line pass, since the session that wrote them answered for them.
 - An issue whose body has a `Planned with:` line but no `Model:` or `Check:` line. A `Planned with:` line is the ticket's claim to be planned, so a project's own "ready" label or board status can rely on it.
 

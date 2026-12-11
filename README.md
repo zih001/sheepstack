@@ -89,8 +89,30 @@ pstack, egm and thermos skills are slash-only, so an agent can't call them as to
 A good corgi nips at heels. sheepstack is opinionated, so know these before you adopt it:
 
 - **Ship guard.** A hook that refuses to mark a PR ready or merge it without a `verify:` line per ticket, and refuses `Skills used:` claims the session never ran. PRs open as drafts. See [hooks/README.md](hooks/README.md).
-- **Cross-model review.** Small fixes merge themselves only after a reviewer from the other vendor (Claude or Codex) has read them.
+- **Independent review.** Small fixes merge themselves only after a reviewer who didn't write them has read them: the other vendor (Claude or Codex) when it runs here, else a fresh model on the same vendor.
 - **Model table.** `dispatch` holds the only list of model names, tiers and effort levels.
+
+## Prove tests in CI
+
+An agent's word that its test failed before the fix is a claim. `actions/fail-to-pass` makes CI check it, the way SWE-bench grades fixes: each test file a PR adds or changes runs on the base branch's code and on the PR. The check is green only when at least one fails on the base and passes on the PR. A test that passes either way doesn't test the change. Add one step to any repo's pull-request CI, after checkout:
+
+```yaml
+- uses: zih001/sheepstack/actions/fail-to-pass@main
+  with:
+    run: <command that runs one test file, named by $F2P_FILE>
+```
+
+`tests:` sets which changed paths count as tests, and `base:` the base for anything but a default pull-request checkout (see `action.yml`). A PR that changes no code outside its tests passes with a note, even if it also changes docs. One that changes code with no test goes red unless its body has a `no-test: <reason>` line, which sheepstack's `review` has another model judge; add `edited` to the workflow's `pull_request` types so adding that line reruns the check. Tests written inside source files (such as Rust's `#[cfg(test)]`) can't be split from the code, so the check can't see them. sheepstack's own CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) uses it.
+
+## Cap comments in CI
+
+Agents pad code with essays, assumptions and decisions nobody made. `actions/comment-cap` fails a PR that adds a code comment longer than one line or 120 characters, so a comment can only be the one-line why the code can't show. It reads only the PR's added lines, so old comments never block. Tool pragmas (`noqa`, `eslint-disable`), license headers, `shortcut:` debt notes, lone links and API doc comments (`///`, `/** */`) pass. Markdown and other prose files aren't checked. Add one step to any repo's pull-request CI, after checkout:
+
+```yaml
+- uses: zih001/sheepstack/actions/comment-cap@main
+```
+
+`max:` changes the 120 and `base:` sets the base outside a default pull-request checkout. `review` runs pstack's `no-comments` (through `trim-prose`) for the short comments a script can't judge.
 
 ## Fork it
 
@@ -100,7 +122,7 @@ A good corgi nips at heels. sheepstack is opinionated, so know these before you 
 4. Bump `version` in `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json` on every skill change. Installed copies update only when it changes.
 5. Keep skills project-neutral, a page or less each. [AGENTS.md](AGENTS.md) has the rules and `python3 skills/skill-graph/graph.py` checks what a script can.
 
-Tests: `python3 scripts/test_setup.py`, `bash scripts/test_prune_merged.sh`, `node hooks/test_ship_guard.js`. Trigger evals: [evals/README.md](evals/README.md). Scheduled tasks the skills own: [schedules.md](schedules.md).
+Tests: every `test_*` file runs on its own (`node`, `bash`, or `uv run` for Python); CI runs them all on every PR. Trigger evals: [evals/README.md](evals/README.md). Scheduled tasks the skills own: [schedules.md](schedules.md).
 
 ## License
 

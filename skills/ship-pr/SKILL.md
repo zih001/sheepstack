@@ -1,6 +1,6 @@
 ---
 name: ship-pr
-description: "Use when a worker starts a ticket, when a branch conflicts with main, or when a PR is ready to merge or hand to the owner. One worktree per ticket, one squashed PR per batch, small fixes merge themselves after a cross-model review. Starts with `prune`."
+description: "Use when a worker starts a ticket, when a branch conflicts with main, or when a PR is ready to merge or hand to the owner. One worktree per ticket, one squashed PR per batch, small fixes merge themselves after an independent review. Starts with `prune`."
 ---
 
 # ship-pr
