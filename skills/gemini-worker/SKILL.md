@@ -1,0 +1,15 @@
+---
+name: gemini-worker
+description: "A step of dispatch, not an entry point. Starts a Gemini worker on a ticket with the Antigravity CLI in a plain clone with the owner's subscription, then has the lead commit, push and open the PR for the edits it leaves."
+---
+
+# gemini-worker
+
+A Gemini worker only edits. The lead that started it commits, pushes and opens the PR. The kickoff and its `Model:` line come from `dispatch`.
+
+1. **Start it.** On a machine where the Antigravity CLI (`agy`) is signed in with the owner's subscription (through a Remote Control session there when you can't run commands yourself), make the plain clone and kickoff file the way `codex-worker` step 1 does, with the same ending. Only ever call `agy` itself: never use its sign-in from any other tool, which the subscription's terms forbid. The sandbox sees only the clone, so copy each pack file the kickoff names to `scratch/<plugin>/skills/<skill>/SKILL.md` in the clone and point the kickoff there (that path is what step 2's grep finds). Tell it which search tools exist (`grep`; `rg` may be missing). `agy` has no `-C`, so start it from inside the clone, in a terminal that outlives the session (such as tmux):
+   `agy -p "$(cat scratch/kickoff.md)" --model <model>-<effort> --mode accept-edits --sandbox --dangerously-skip-permissions --output-format stream-json > scratch/agy-events.jsonl`
+   Effort is part of the model name (`<model>-high` for T2, per `dispatch` step 4). The events file logs every command and file read: it is the only proof of which pack skills the worker read. Nothing wakes you when it ends, so on your next turn check that `agy` has exited and read `git -C <clone> status --short` and `git -C <clone> diff`.
+2. **Ship it.** Follow `codex-worker` step 2, with `scratch/agy-events.jsonl` as the log the pack-skill grep reads.
+
+Reply with the clone's path, what the worker changed, and the PR link once it is open.

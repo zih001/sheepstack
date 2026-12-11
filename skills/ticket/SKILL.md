@@ -11,7 +11,7 @@ The issue body is the spec. `deep-plan` writes its plan into the same body, `wor
 - **Epic:** an open issue titled `Epic: ...` that the work belongs to.
 - **Names:** on GitHub (issues, PRs, comments, assignees), name a person by their GitHub login; the owner's is `gh api user --jq .login`. Leave off the `@` unless you mean to ping them. A spec, plan or decision names no one: it says "the owner" and links the comment where they decided. Never a chat display name, "the user" or the agent's own name.
 
-1. **Look first.** Search open issues for the same goal (`gh issue list --search "<words>" --state open`, or `gh api` search). If one exists, sharpen that body and say so. Never file a duplicate.
+1. **Look first.** Search open issues for the same goal (`gh issue list --search "<words>" --state open`, or `gh api` search). If one exists, sharpen that body and say so.
 2. **Write the body:**
    ```
    Part of #<epic>, if it belongs under one.
@@ -22,7 +22,7 @@ The issue body is the spec. `deep-plan` writes its plan into the same body, `wor
    Check: <feature: the verify-skill entry to drive and the evidence to attach | bug: the report, surface, steps, expected vs actual, for `repro`>
    Plan: <"none needed" for a small change, else "run deep-plan" (it fills this in)>
    Planned with: <skills invoked>; read: <plugin:skill>; skipped: <skill: reason>
-   Model: <tier> · <Claude model> (Codex: <model>) · effort <medium|high>
+   Model: <tier> · <Claude model> (Codex: <model>; Gemini: <model>) · effort <medium|high>
    ```
    Title: a verb and the outcome, in the reporter's words. Two to five `Done when` lines (a plan child's verification boxes aside); more means two tickets. For a visible bug, post your screenshot on the issue (`verify` step 3; `repro` adds one if you have none).
 3. **Tier and effort** from sheepstack's `dispatch` table (`/sheepstack:dispatch`, Codex `$sheepstack:dispatch`): the row whose **For** fits, effort from its step 4. Effort stays inside sheepstack's `budget`; never max.

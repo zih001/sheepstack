@@ -89,7 +89,7 @@ pstack, egm and thermos skills are slash-only, so an agent can't call them as to
 A good corgi nips at heels. sheepstack is opinionated, so know these before you adopt it:
 
 - **Ship guard.** A hook that refuses to mark a PR ready or merge it without a `verify:` line per ticket, and refuses `Skills used:` claims the session never ran. PRs open as drafts. See [hooks/README.md](hooks/README.md).
-- **Independent review.** Small fixes merge themselves only after a reviewer who didn't write them has read them: the other vendor (Claude or Codex) when it runs here, else a fresh model on the same vendor.
+- **Independent review.** Small fixes merge themselves only after a reviewer who didn't write them has read them: another vendor (Claude, Codex or Gemini) when one runs here, else a fresh model on the same vendor.
 - **Model table.** `dispatch` holds the only list of model names, tiers and effort levels.
 
 ## Prove tests in CI
