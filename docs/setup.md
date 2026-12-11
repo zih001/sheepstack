@@ -132,4 +132,5 @@ The skills are plain `skills/<name>/SKILL.md` folders.
 | Claude Code | the plugin, above |
 | Codex CLI and desktop | the plugin, above |
 | Cursor | reads Claude plugins and `.claude/skills/`. Copy or symlink `skills/*` into `~/.cursor/skills/` if the plugin isn't picked up |
-| Gemini, others | copy or symlink `skills/*` into the harness's skills folder (`~/.agents/skills/` for most) |
+| Gemini as a worker | nothing to install: `gemini-worker` copies the skills each run needs into its clone. Install the Antigravity CLI (`agy`) on the machine that runs workers and sign it in once with the owner's subscription |
+| Gemini as the lead, others | copy or symlink `skills/*` into the harness's skills folder (`~/.agents/skills/` for most) |
