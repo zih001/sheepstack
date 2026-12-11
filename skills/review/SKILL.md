@@ -26,6 +26,6 @@ Budget: before following any pack file, read sheepstack's `budget` skill (`../bu
    - **Gemini:** where `agy` is signed in, start it as `dispatch`'s Gemini step does, in a clone of the PR branch, on the T1 Gemini model, with a kickoff to review the diff against the default branch with step 1's skill and edit nothing.
    - **Claude:** a fresh Claude session runs step 1.
    A worker that `dispatch` started skips this step; the lead runs it once it has shipped the diff. Post each review on the PR. Fix each must-fix and ask again, at most twice. Answer a taste call in one line on its thread. A must-fix you disagree with goes in a **Needs your call** list at the top of the PR body, one line with both sides. On a must-fix in a worker's build, comment it on the PR, set the ticket's `Model:` line to T1 and run `dispatch` again, naming that PR's branch so the Claude worker fixes it there.
-   It passes when a review finds no must-fix and **Needs your call** is empty. Otherwise, hand the PR to the owner and say why. Comment the verdict on the PR.
+   It passes when every review finds no must-fix and **Needs your call** is empty. Otherwise, hand the PR to the owner and say why. Comment the verdict on the PR.
 
 Report ponytail-review's findings as they are, fix the must-fix ones; `ship-pr` step 5 marks the PR ready. Add no gate and no review round of your own.
