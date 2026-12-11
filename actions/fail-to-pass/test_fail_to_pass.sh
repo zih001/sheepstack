@@ -41,7 +41,7 @@ ok '[ "$(GITHUB_EVENT_NAME=push case_run "$fixed" push)" = 0 ] && grep -q "not a
 ok '[ "$(case_run "mkdir scripts; echo echo hi > scripts/tool" bin)" = 1 ]' 'a script with no extension counts as code'
 ok '[ "$(F2P_BODY="no-test:   " case_run "$fixed" blank)" = 1 ]' 'an empty reason is still red'
 ok '[ "$(F2P_SOURCE="(" case_run "$fixed" srcre)" = 1 ]' 'a bad source regex is an error, not green'
-ok '[ "$(case_run "$weak" only)" = 0 ] && grep -q "only tests changed" "$work/only.md"' 'a test-only PR is green'
+ok '[ "$(case_run "$weak" only)" = 0 ] && grep -q "no code outside the tests changed" "$work/only.md"' 'a test-only PR is green'
 ok '[ "$(case_run "$weak; echo docs >> README.md" testdoc)" = 0 ]' 'a test and a doc with no code is green (#16)'
 ok '[ "$(F2P_TESTS="^tests/" F2P_SOURCE="^lib\.sh$" case_run "$tweak" scoped)" = 1 ]' 'code in the area with no area test is red'
 other='echo "mul() { echo 0; }" > mul.sh; echo ". ./mul.sh; [ \"\$(mul 2 3)\" = 0 ]" > test_mul.sh'

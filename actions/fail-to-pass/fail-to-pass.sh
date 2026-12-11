@@ -2,8 +2,8 @@
 # SWE-bench's FAIL_TO_PASS for one PR: each test file the PR adds or changes runs on the PR, then
 # on the base commit's code with the PR's tests on top, in the same checkout (so installed
 # dependencies stay). Green when at least one fails on the base and passes on the PR; red when none
-# does, or when a changed test fails on the PR. Green with a note when only tests changed, or nothing
-# that looks like code. Code changed with no test: red on a pull request, unless its body has a
+# does, or when a changed test fails on the PR. Green with a note when no code outside the tests
+# changed. Code changed with no test: red on a pull request, unless its body has a
 # 'no-test: <reason>' line.
 # Env: F2P_BASE (base commit; empty: the pull_request merge commit's first parent), F2P_RUN (runs
 # one test file, named by $F2P_FILE), F2P_TESTS and F2P_SOURCE (regexes for test and code paths;
@@ -30,8 +30,8 @@ all="$(git -c core.quotePath=false diff --name-only --no-renames "$base" "$head"
 changed="$(git -c core.quotePath=false diff --name-only --no-renames --diff-filter=AM "$base" "$head")" || exit 1
 files="$(grep -E -- "$tests" <<<"$changed")"; [ $? -le 1 ] || { echo "::error::fail-to-pass: bad tests regex."; exit 1; }
 mapfile -t files < <(printf '%s' "$files" | sed '/^$/d')
+code="$(grep -E -- "$src" <<<"$all")"; [ $? -le 1 ] || { echo "::error::fail-to-pass: bad source regex."; exit 1; }
 if [ "${#files[@]}" -eq 0 ]; then
-  code="$(grep -E -- "$src" <<<"$all")"; [ $? -le 1 ] || { echo "::error::fail-to-pass: bad source regex."; exit 1; }
   [ -z "$code" ] && { echo "fail-to-pass: no code or test changed, so there is nothing to prove." | tee -a "$summary"; exit 0; }
   # Only a pull request has a body to give a reason in; its own run already enforced this.
   [[ "${GITHUB_EVENT_NAME:-pull_request}" == pull_request* ]] ||
@@ -42,8 +42,8 @@ if [ "${#files[@]}" -eq 0 ]; then
   echo "::error::fail-to-pass: code changed (${code//$'\n'/, }) but no test did. Add a test that fails without the change, or a 'no-test: <reason>' line in the PR body, then push a commit (a re-run reads the old body) unless the workflow runs on 'edited'."
   exit 1
 fi
-if [ -z "$(grep -vxF -f <(printf '%s\n' "${files[@]}") <<<"$all")" ]; then
-  echo "fail-to-pass: only tests changed, so there is no code change to prove." | tee -a "$summary"; exit 0
+if [ -z "$(grep -vxF -f <(printf '%s\n' "${files[@]}") <<<"$code")" ]; then
+  echo "fail-to-pass: no code outside the tests changed, so there is no code change to prove." | tee -a "$summary"; exit 0
 fi
 
 # Runs one test file in the checkout as it stands; returns its exit code.
