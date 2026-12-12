@@ -10,8 +10,8 @@ description: "Use when the lead assigns a ticket or picks a model for any agent.
 
    | Tier | Claude | Codex | Gemini | For |
    |---|---|---|---|---|
-   | T0 | `claude-fable-5-2` | `gpt-6-astra` | none | hardest design, only when the owner names it |
-   | T1 | `claude-opus-5-5` | `gpt-6.1-sol` | `gemini-4-neon` | judgment, unclear design, review, the lead, skills that steer workers |
+   | T0 | `claude-fable-5-2` | `gpt-6.3-astra` | none | hardest design, only when the owner names it |
+   | T1 | `claude-opus-5-5` | `gpt-6.3-astra` | `gemini-4-neon` | judgment, unclear design, review, the lead, skills that steer workers |
    | T2 | `claude-sonnet-5-5` | none | `gemini-4-hydrogen` | building to a clear spec, ops, copy |
    | T3 | `claude-haiku-5-5` | `gpt-6-luna` | none | subagents and trivial jobs |
 
