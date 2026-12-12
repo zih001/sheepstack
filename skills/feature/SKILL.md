@@ -10,7 +10,7 @@ Budget: before following any pack file, read sheepstack's `budget` skill (`../bu
 The pstack playbooks below are in its `poteto-mode` folder: open them with `pack-lookup`.
 
 1. **Read the acceptance list** in the issue or spec, and the project's `AGENTS.md`.
-2. **Plan.** Run `deep-plan` if the change spans more than one area or has no spec. Otherwise go straight to building.
+2. **Plan.** Every ticket is planned before it's built. If the ticket has no plan yet, have the planner its `Model:` line names run `deep-plan`, then build from that plan.
 3. **Build.** Follow pstack's feature playbook, `playbooks/feature.md` in that folder: trace the subsystem, name the data shape, write the throughput checkpoint, build in small verified commits. Read pstack's `architect` (`../architect/SKILL.md` from that folder) before coding whenever the change crosses a function boundary, as the playbook's step 2 says, unless `deep-plan` already set the shape. Budget's subagent cap applies: if you can't spawn, own the diff yourself, as the playbook's step 4 allows. Skip `arena` and `interrogate` unless the owner asks. Keep to ponytail's rules for the smallest complete change: always on through its hook in Claude Code and in Codex once its hooks are trusted in `/hooks`; otherwise `$ponytail:ponytail`.
 4. **Look.** Run `ui-design` if the change alters how a screen looks.
 5. **Verify.** Run `verify`. It drives the real surface with the app's own verify skill, drafting one if the app has none, and attaches before and after evidence for anything a user sees. For a change no screen shows, a green fail-to-pass CI check on the PR, with a new test failing on the base, is the evidence `verify` links.

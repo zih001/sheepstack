@@ -6,7 +6,7 @@ description: "Use when the lead assigns a ticket or picks a model for any agent.
 # dispatch
 
 1. **Still wanted?** Search open issues for the same screen, feature or code (`gh issue list --search "<words>" --state open`). If another ticket supersedes or overlaps this one, dispatch that one or fold both into one kickoff, and say which.
-2. **Tiers.** A ticket's `Model:` line (sheepstack's `ticket` writes it) names a plan tier and a lower build tier, each set separately: `plan T0 · build T1`. Small tickets need no plan (`plan none · build T2`). If it names no build tier, use T2.
+2. **Tiers.** A ticket's `Model:` line (sheepstack's `ticket` writes it) names a plan tier and a lower build tier, each set separately: `plan T0 · build T1`. Every ticket gets a plan. If it names no plan tier, plan at T1; if no build tier, build at T2.
 
    | Tier | Codex | Claude | Gemini | For |
    |---|---|---|---|---|

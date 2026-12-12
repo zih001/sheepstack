@@ -20,9 +20,9 @@ The issue body is the spec. `deep-plan` writes its plan into the same body, `wor
    Done when:
    - [ ] <an outcome someone can observe on the real surface, not a task>
    Check: <feature: the verify-skill entry to drive and the evidence to attach | bug: the report, surface, steps, expected vs actual, for `repro`>
-   Plan: <"none needed" for a small change, else "run deep-plan" (it fills this in)>
+   Plan: run deep-plan (the planner on the Model line fills this in)
    Planned with: <skills invoked>; read: <plugin:skill>; skipped: <skill: reason>
-   Model: plan <none | T0|T1 Codex|Claude|Gemini> · build <T1|T2 Codex|Claude|Gemini>
+   Model: plan <T0|T1 Codex|Claude|Gemini> · build <T1|T2 Codex|Claude|Gemini>
    ```
    Title: a verb and the outcome, in the reporter's words. Two to five `Done when` lines (a plan child's verification boxes aside); more means two tickets. For a visible bug, post your screenshot on the issue (`verify` step 3; `repro` adds one if you have none).
 3. **Tier and vendors** from sheepstack's `dispatch` table (`/sheepstack:dispatch`, Codex `$sheepstack:dispatch`): a plan tier and a lower build tier per `dispatch` step 2, each with its vendor per step 3. Name vendors only: model and effort come from the table's cell, so a ticket never holds a stale model id. Do this before step 5 and before any `deep-plan`.

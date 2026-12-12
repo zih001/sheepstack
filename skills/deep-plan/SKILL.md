@@ -1,6 +1,6 @@
 ---
 name: deep-plan
-description: "Use before coding a feature or change that spans more than one area, has no spec, or is too big to hold in one head. The author (elephant) writes the plan with Elephant Goldfish and pstack, then fresh read-only reviewers (goldfish) check it cold."
+description: "Use before building any ticket: every ticket is planned, by the planner its Model line names. The author (elephant) writes the plan with Elephant Goldfish and pstack, then fresh read-only reviewers (goldfish) check it cold."
 ---
 
 # deep-plan
