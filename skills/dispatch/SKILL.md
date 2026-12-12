@@ -11,7 +11,7 @@ description: "Use when the lead assigns a ticket or picks a model for any agent.
    | Tier | Codex | Claude | Gemini | For |
    |---|---|---|---|---|
    | T0 | `gpt-6.3-astra` · high | `claude-fable-5-2` · medium | none | planning only: hardest design, only when the owner names it |
-   | T1 | `gpt-6.3-astra` · medium | `claude-opus-5-5` · high | `gemini-4-neon` · medium | planning or building: judgment, unclear design, review, the lead, skills that steer workers |
+   | T1 | `gpt-6.3-astra` · medium, plans only | `claude-opus-5-5` · high | `gemini-4-neon` · medium, builds only | planning or building: judgment, unclear design, review, the lead, skills that steer workers |
    | T2 | none | `claude-sonnet-5-5` · high | `gemini-4-hydrogen` · high | building only: to a clear spec, ops, copy |
    | T3 | none | none | none | unused: subagents and trivial jobs take T2 |
 
