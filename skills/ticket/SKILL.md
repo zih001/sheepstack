@@ -1,6 +1,6 @@
 ---
 name: ticket
-description: "Use when writing, filing or sharpening an issue, ticket or spec, from a request, a bug report or a plan. One template: goal, done-when, verify or repro plan, tier, model and effort, labels. Updates an open duplicate instead of filing a new one."
+description: "Use when writing, filing or sharpening an issue, ticket or spec, from a request, a bug report or a plan. One template: goal, done-when, verify or repro plan, tier and effort, labels. Updates an open duplicate instead of filing a new one."
 ---
 
 # ticket
@@ -22,7 +22,7 @@ The issue body is the spec. `deep-plan` writes its plan into the same body, `wor
    Check: <feature: the verify-skill entry to drive and the evidence to attach | bug: the report, surface, steps, expected vs actual, for `repro`>
    Plan: <"none needed" for a small change, else "run deep-plan" (it fills this in)>
    Planned with: <skills invoked>; read: <plugin:skill>; skipped: <skill: reason>
-   Model: <tier> · <Claude model> (Codex: <model>; Gemini: <model>) · effort <medium|high>
+   Model: <tier> · effort <medium|high>
    ```
    Title: a verb and the outcome, in the reporter's words. Two to five `Done when` lines (a plan child's verification boxes aside); more means two tickets. For a visible bug, post your screenshot on the issue (`verify` step 3; `repro` adds one if you have none).
 3. **Tier and effort** from sheepstack's `dispatch` table (`/sheepstack:dispatch`, Codex `$sheepstack:dispatch`): the row whose **For** fits, effort from its step 4.
