@@ -20,9 +20,9 @@ The issue body is the spec. `deep-plan` writes its plan into the same body, `wor
    Done when:
    - [ ] <an outcome someone can observe on the real surface, not a task>
    Check: <feature: the verify-skill entry to drive and the evidence to attach | bug: the report, surface, steps, expected vs actual, for `repro`>
-   Plan: run deep-plan (the Model line's planner fills this in)
+   Plan: run deep-plan | bug: after root cause (filled in by the planner or `bugfix`)
    Planned with: <skills invoked>; read: <plugin:skill>; skipped: <skill: reason>
-   Model: plan <T0|T1 Codex|Claude|Gemini> · build <T1|T2 Codex|Claude|Gemini>
+   Model: plan <none (bug) | T0|T1 Codex|Claude|Gemini> · build <T1|T2 Codex|Claude|Gemini>
    ```
    Title: a verb and the outcome, in the reporter's words. Two to five `Done when` lines (a plan child's verification boxes aside); more means two tickets. For a visible bug, post your screenshot on the issue (`verify` step 3; `repro` adds one if you have none).
 3. **Tiers and vendors**, before step 5 and any `deep-plan`, per sheepstack's `dispatch` steps 2 and 3 (`/sheepstack:dispatch`, Codex `$sheepstack:dispatch`). Name no model: the table holds it.
@@ -31,6 +31,4 @@ The issue body is the spec. `deep-plan` writes its plan into the same body, `wor
 5. **Spec review** (bugs and features). Save the issue body (`gh api 'repos/{owner}/{repo}/issues/<n>' --jq .body > <spec file>`), then have another vendor here review it at T1: Codex with the `codex exec` from `dispatch`'s Codex step plus `-C <your checkout>` and `-o <review file>` before the `-`, or Gemini as `dispatch`'s Gemini step starts it. The kickoff holds only `Review the spec in <spec file> with ponytail's ponytail-review and the closest pstack playbook, found by path per sheepstack's `pack-lookup`. Reply with the fixes; edit nothing.` Post the review file on the issue (`gh api 'repos/{owner}/{repo}/issues/<n>/comments' -F body=@<review file>`), then delete both files. Before `dispatch`, apply its fixes and add `Spec review: <vendor>, <pass | fixed N>`, else `Spec review: skipped`. Keep `Planned with:` true: invoked skills, then `; read: plugin:skill` for slash-only pack skills whose `SKILL.md` you opened.
 6. **Split only for separate PRs.** Steps inside one PR stay as `Done when` lines; 2+ PRs become a parent and one child per PR (`deep-plan`). A PR's follow-up (builder question, review fix) goes on its child or a new one, always with a Model line. List stale or duplicate tickets for the owner to close.
 
-A missing piece is a line in your reply.
-
-Reply with the issue link, whether it was new or sharpened, its Model line, and any part left blank.
+Reply with the issue link, whether it was new or sharpened, its Model line, and a line for each part left blank.

@@ -51,7 +51,7 @@ Claude Code: `/sheepstack:<skill>`. Codex: `$sheepstack:<skill>`. Agents also pi
 | Handing a ticket to an agent, or starting one yourself | `worker-kickoff` |
 | Building a feature or planned change | `feature` (chains `deep-plan`, `ui-design`, `verify`, `review`) |
 | Fixing a bug, error or regression | `bugfix` (chains `repro`, `verify`, `review`) |
-| Planning any ticket before it's built | `deep-plan` |
+| Planning a ticket before it's built (bugs plan in `bugfix`) | `deep-plan` |
 | Reproducing a bug as a failing test | `repro` |
 | Proving a change works on the real surface | `verify` |
 | Changing how a screen looks | `ui-design` |
