@@ -1,6 +1,6 @@
 ---
 name: deep-plan
-description: "Use before coding a feature or change that spans more than one area, has no spec, or is too big to hold in one head. The author (elephant) writes the plan with Elephant Goldfish and pstack, then fresh read-only reviewers (goldfish) check it cold."
+description: "Use before building any ticket but a single-area bug, by the planner its Model line names. The author (elephant) writes the plan with Elephant Goldfish and pstack, then fresh read-only reviewers (goldfish) check it cold."
 ---
 
 # deep-plan
@@ -20,4 +20,4 @@ egm and pstack skills are slash-only. An agent can't call them as tools, so read
 3. **Re-plan (elephant).** Revise the plan. Under a `Review` heading at its end, list each finding as fixed or rejected, with a one-line reason for each rejection. For a big plan with the owner present, follow egm's `egm-resolve` instead.
 4. **Final check (goldfish).** A second fresh read-only reviewer reads the revised plan cold, checks that the fixes landed, and changes wording only.
 
-Then build from the plan, except a multi-PR plan: as the playbook says, hand it back and wait for the owner's go. Then the children, never the parent, get the board's ready Status (sheepstack's `board`); a builder starts a child only once its blockers have merged. Each child is its own PR (`ship-pr` step 3). The lead hands each ready child to `dispatch`, so builders work child by child. A worker continues its `worker-kickoff` path.
+Then stop: write the plan into the issue, edit no code, and mark the ticket ready: the board's ready Status (sheepstack's `board`), and the repo's ready label if it has one (`gh label list`, a name starting `ready`). The builder that `dispatch` names builds from it. A multi-PR plan also waits for the owner's go, as the playbook says; then the children, never the parent, get the ready mark; a builder starts a child only once its blockers have merged. Each child is its own PR (`ship-pr` step 3). The lead hands each ready child to `dispatch`, so builders work child by child. A worker continues its `worker-kickoff` path.
