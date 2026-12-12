@@ -11,7 +11,7 @@ The worker's contract is pstack's `worker.md`. This skill only says what to add.
 
 Find its folder (`poteto-mode`) once, with sheepstack's `pack-lookup` skill.
 
-A lead that starts the worker's session (a coordinator opening a thread, a lead spawning a subagent) puts the kickoff in that first message. A worker whose first message already names the ticket, model and batch treats it as the kickoff and writes none of its own; anything missing, it takes from the issue (`Model:` line) and the bullets below. If the session runs a different model than the kickoff names, switch when the harness allows it (Claude Code `/model`); otherwise carry on and note the model in the PR body. The lead should start the session on the right model so this doesn't come up.
+A lead that starts the worker's session (a coordinator opening a thread, a lead spawning a subagent) puts the kickoff in that first message. A worker whose first message already names the ticket, model and batch treats it as the kickoff and writes none of its own; anything missing, it takes from the issue and the bullets below, and a missing model from `dispatch`'s table for the issue's tier. If the session runs a different model than the kickoff names, switch when the harness allows it (Claude Code `/model`); otherwise carry on and note the model in the PR body. The lead should start the session on the right model so this doesn't come up.
 
 Write the kickoff in this order, and keep it under 25 lines:
 
