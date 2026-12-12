@@ -6,16 +6,14 @@ description: "Use when the lead assigns a ticket or picks a model for any agent.
 # dispatch
 
 1. **Still wanted?** Search open issues for the same screen, feature or code (`gh issue list --search "<words>" --state open`). If another ticket supersedes or overlaps this one, dispatch that one or fold both into one kickoff, and say which.
-2. **Tier.** Use the tier on the ticket's `Model:` line (sheepstack's `ticket` writes it). If it names none, use T2.
+2. **Tiers.** A ticket's `Model:` line (sheepstack's `ticket` writes it) names a plan tier and a lower build tier, each set separately: `plan T0 · build T1`. Small tickets need no plan (`plan none · build T2`). If it names no build tier, use T2.
 
    | Tier | Codex | Claude | Gemini | For |
    |---|---|---|---|---|
-   | T0 | `gpt-6.3-astra` · high | `claude-fable-5-2` · medium | none | hardest design, only when the owner names it |
-   | T1 | `gpt-6.3-astra` · medium | `claude-opus-5-5` · high | `gemini-4-neon` · medium | judgment, unclear design, planning, review, the lead, skills that steer workers |
-   | T2 | none | `claude-sonnet-5-5` · high | `gemini-4-hydrogen` · high | building to a clear spec, ops, copy |
+   | T0 | `gpt-6.3-astra` · high | `claude-fable-5-2` · medium | none | planning only: hardest design, only when the owner names it |
+   | T1 | `gpt-6.3-astra` · medium | `claude-opus-5-5` · high | `gemini-4-neon` · medium | planning or building: judgment, unclear design, review, the lead, skills that steer workers |
+   | T2 | none | `claude-sonnet-5-5` · high | `gemini-4-hydrogen` · high | building only: to a clear spec, ops, copy |
    | T3 | none | none | none | unused: subagents and trivial jobs take T2 |
-
-   A ticket's tier picks its planner, and its builder comes from one tier down: a T0 ticket plans at T0 and builds at T1, a T1 ticket plans at T1 and builds at T2. T2 and small tickets need no plan and build at T2.
 
    When a model ships, change its row here. If the project's `AGENTS.md` has a tier table, it wins.
 3. **Vendor.** Pick the planner's and the builder's vendor before anyone plans or specs the ticket: `ticket` writes both on its `Model:` line, and the planner named there runs `deep-plan`. Use the vendor the owner names. Otherwise plans go to Codex and builds to Gemini. A vendor with `none` in a row never takes that tier. If the vendor isn't set up where the work runs, or its subscription has run out, use the tier's Claude cell. Subagents stay on Claude. Work that needs a tool only some vendors have goes to the first of them set up, in the order Gemini, Codex, Claude: an image tool (Gemini, Codex), a connector or a Claude-only harness (Claude). Write the pick on the kickoff's `Model:` line: `<tier> · <Claude|Codex|Gemini> <model> · effort <effort>`.
