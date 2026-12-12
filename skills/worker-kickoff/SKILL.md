@@ -34,6 +34,6 @@ Budget: <path to sheepstack's skills/budget/SKILL.md>. Its limits win over any p
 - Path: `/sheepstack:feature` for a planned change, `/sheepstack:bugfix` for a bug (Codex: `$sheepstack:feature`, `$sheepstack:bugfix`). For docs and chores, build it, run `verify`, then `review`, then `ship-pr` step 5. For a refactor, follow pstack's `playbooks/refactoring.md` steps 1 to 5 and 7 (pin behavior with a test first, name the missing structure and the target shape, with pstack's `architect` if it crosses a function boundary, subtract before adding, migrate callers and delete the old API, revert if it doesn't read simpler), and run `verify` before `review`.
 ```
 
-A Codex worker that `dispatch` starts only edits: leave out the worktree, push, status and merge bullets, and end with the ending `dispatch`'s Codex step gives, which wins over any commit or PR step on its path.
+A Codex or Gemini worker that `dispatch` starts only edits: leave out the worktree, push, status and merge bullets, and end with the ending its worker step gives, which wins over any commit or PR step on its path.
 
 Add only facts the worker can't find in the repo's `AGENTS.md`: the branch to start from and the batch branch for `ship-pr` (neither for a Remote Control or cloud session: it can push only its own branch, so it opens its own PR), a pack skill to run, as its exact call (`/plugin:skill` for Claude Code, `$plugin:skill` for Codex; pstack skills don't auto-load, so also give their path), or a file to read first. Leave out the method. The worker and the packs own that.
