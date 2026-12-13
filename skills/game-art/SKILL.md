@@ -1,6 +1,6 @@
 ---
 name: game-art
-description: "Use when asked to make or redo game art: dice, frames, borders, boards, mats, card backs, icons, backgrounds, textures, effect strips, or a whole asset set for a game. Entry point that chains the art brief, art-paint, art-bundle, verify and review, ending in an asset bundle the front end loads."
+description: "Use when asked to make or redo game art: dice, frames, borders, boards, mats, card backs, icons, backgrounds, textures, effect strips, or a whole asset set for a game. Entry point that chains the art brief, art-direction, art-paint, art-bundle, verify and review, ending in an asset bundle the front end loads."
 ---
 
 # game-art
