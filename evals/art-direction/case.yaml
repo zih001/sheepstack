@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: art-direction
+tags: [trigger]
+execution:
+  prompt: "Our game pieces keep drifting apart in style. Help me choose a consistent look from small samples and record it in a style card before we make the full set."
+  max_turns: 3
+  allowed_tools: [Read, Glob, Grep, Skill]
+graders:
+  - name: picked
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?art-direction"'

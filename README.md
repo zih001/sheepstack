@@ -55,6 +55,7 @@ Claude Code: `/sheepstack:<skill>`. Codex: `$sheepstack:<skill>`. Agents also pi
 | Reproducing a bug as a failing test | `repro` |
 | Proving a change works on the real surface | `verify` |
 | Changing how a screen looks | `ui-design` |
+| Settling a game’s visual style with samples and a style card | `art-direction` |
 | Making game art: dice, frames, boards, icons, effects | `game-art` |
 | Mocking up a screen as an image or GIF | `mock-up` |
 | Storyboarding a flow of play, step by step | `storyboard` |
