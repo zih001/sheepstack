@@ -1,11 +1,11 @@
 ---
 name: art-direction
-description: "Use when asked to settle or recover a consistent visual style for a set of game pieces. Deliver an approved style card and a sample screen before production. Requests to make assets for the game go to game-art."
+description: "A step of game-art, not an entry point. Settles or recovers one consistent visual style for a set of game pieces before production: small rounds the owner judges at play size, an approved style card, and a sample screen assembled in code from the approved pieces."
 ---
 
 # art-direction (draft)
 
-Work in the project's private scratch space. Read its `AGENTS.md` and design brief. Use existing samples first. Study the examples yourself. Before making new samples confirm the available image tool and allowance. Get explicit owner approval for paid use. Have someone other than the painter check for stray lettering, clutter, false shine and mismatched edges. Keep outside examples private and use them for study only.
+Work in the project's git-ignored `scratch/`. Read its `AGENTS.md` and design brief, and use existing samples first. `art-paint` steps 1, 2 and 4 hold who paints, how to study references and how to throw out slop: follow them here too.
 
 1. **Agree on the job.** Ask the owner what players must notice first, what should stay quiet and what to keep or avoid in each example. Check the smallest display size and what the game actually supplies. Write one hard example per piece, such as a full signed total beside a long name. Split the brief into rules for people and exact wording for the painter. Mark open questions. Get the owner's approval before painting.
 
@@ -21,4 +21,4 @@ Work in the project's private scratch space. Read its `AGENTS.md` and design bri
 
 7. **Approve the set together.** Make a style card listing each pick, file, recipe, permitted variations and unresolved checks. Assemble a representative screen in code from those very pieces. Label stand-ins. Get the owner's verdict on the whole screen. Revise only the affected layer and repeat its checks.
 
-Return the brief, style card and sample paths, last approval, spend and open decisions. Stop before production. For a later `game-art` request, pass along the approved screen and each piece's recipe.
+Stop before production. Hand `game-art` the brief, the style card, the approved sample screen (it is the theme's hero) and each piece's recipe, with the spend and open decisions.
