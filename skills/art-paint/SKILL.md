@@ -18,4 +18,4 @@ The method is gamedev's `create-game-assets` and, for strips, game-studio's `spr
 7. **Transparency.** Ask the image tool for a real transparent background and check the file has one (`create-game-assets`' `asset_report.py --require-alpha`). If it comes back solid, repaint on a flat colour that the subject does not use and put that colour in the row's `key`, so `art-bundle` cuts it out.
 8. **Hand over.** Copy each kept image into the bundle's `raw/` folder, then, from the bundle folder, run `asset_report.py --json` over all of `raw/` and save its output as the bundle's `report.json`. `art-bundle`'s check reads it as proof the checks ran on these exact files. On its manifest row record the prompt, the tool and the date. Say how many images you painted and what it cost in quota.
 
-Reply with the hero paths, the kept and rejected counts with the reasons, and the rows now ready for `art-bundle`.
+Reply with the kept and rejected counts with the reasons, and the rows now ready for `art-bundle`.
