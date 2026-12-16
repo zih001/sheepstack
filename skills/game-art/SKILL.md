@@ -1,6 +1,6 @@
 ---
 name: game-art
-description: "Use when asked to make or redo game art: dice, frames, borders, boards, mats, card backs, icons, backgrounds, textures, effect strips, or a whole asset set for a game. Entry point that chains the art brief, art-paint, art-bundle, verify and review, ending in an asset bundle the front end loads."
+description: "Use when asked to make or redo game art: dice, frames, borders, boards, mats, card backs, icons, backgrounds, textures, effect strips, or a whole asset set for a game. Entry point that chains the art brief, art-direction, art-paint, art-bundle, verify and review, ending in an asset bundle the front end loads."
 ---
 
 # game-art
@@ -13,7 +13,7 @@ Painting is not shipping. Steps 1 to 4 and `art-bundle`'s build, check and look 
 
 Art that stays in scratch ends on its ticket: post the boards and picks the owner must see as one captioned comment, the way `verify` step 3 posts evidence. With no ticket, or no way to attach, save them where the project keeps shared files and link them from the ticket. Raw painter output stays in scratch.
 
-1. **Read the brief.** Find the app's design brief as `ui-design` step 1 does. Its art part names the reference style, the modes (light and dark), the palette roles by token name, the approved hero image per theme, the bundle's folder and any byte budget. No approved hero for a theme: settle the look first with pstack's `playbooks/prototype.md` (find the folder with `pack-lookup`). `art-paint` steps 2 and 3 make its variants, the owner picks, and the pick goes into the brief when the art ships. Paint nothing else until then.
+1. **Read the brief.** Find the app's design brief as `ui-design` step 1 does. Its art part names the reference style, the modes (light and dark), the palette roles by token name, the approved hero image per theme, the bundle's folder and any byte budget. No approved hero for a theme: run `art-direction` first. Its approved sample screen is the hero, and its path goes into the brief. Paint nothing else until then.
 2. **Map before you paint.** Run `art-map`. It decides, slot by slot, what is painted, what is reused and what stays in code, and names the asset ids still to paint.
 3. **List before you paint.** Add one row to the bundle's `manifest.json` for each id `art-map` named that has none: id, role, style (the theme), size on screen, whether it needs transparency, and its stretch insets or variant set if it has them. Roles: `texture`, `frame`, `border`, `divider`, `backdrop`, `piece`, `icon`, `fx-strip`.
 4. **Paint.** Run `art-paint` for the rows that need a painter.
