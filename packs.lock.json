@@ -1,13 +1,13 @@
 {
   "_note": "pack-scout's baseline: each pack's commit at the last scout. Overwritten each run; history is in git log and the scout PRs.",
-  "scouted": "2026-12-17",
+  "scouted": "2026-12-18",
   "packs": {
     "ponytail": "c01848810e99",
     "pstack": "aa9d1dfec8a1",
     "thermos": "43fc4fd50d73",
-    "egm": "05e26960f5b4",
-    "unslop": "896748a3220f",
+    "egm": "fcbf336a6b53",
+    "unslop": "7b01aa91a3f0",
     "game-studio": "981b02c0c440",
-    "gamedev": "70affc740b09"
+    "gamedev": "47ad654288b1"
   }
 }
