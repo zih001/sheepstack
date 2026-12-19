@@ -35,6 +35,20 @@ if missing:
 for n in skills:
     print(f"{n}\n  calls: {', '.join(sorted(calls[n])) or '-'}\n  called by: {', '.join(sorted(called_by[n])) or '-'}"
           f"\n  packs: {', '.join(f'{p}:{s}' for p, s in pack[n]) or '-'}")
+# Pack skills no sheepstack skill names, from installed packs (pack-lookup's places) or pack-lookup's scratch copies.
+# shortcut: unions every installed version, so a skill upstream removed can linger; pack-scout judges the list.
+home = Path.home()
+found = defaultdict(set)
+for pk in PACKS.split("|"):
+    for g in (f".claude/plugins/cache/*/{pk}/*/skills/*/SKILL.md", f".claude/plugins/synced/*/{pk}/skills/*/SKILL.md",
+              f".codex/plugins/cache/*/{pk}/*/skills/*/SKILL.md"):
+        found[pk] |= {s.parent.name for s in home.glob(g)}
+    found[pk] |= {s.parent.name for s in root.glob(f"scratch/{pk}/skills/*/SKILL.md")}
+text = "\n".join(body.values())
+unnamed = [f"{pk}:{s}" for pk in sorted(found) for s in sorted(found[pk])
+           if not s.startswith("principle-") and not re.search(rf"[`:/]{re.escape(s)}[`/]", text)]
+print("\nPack skills no step names:", ", ".join(unnamed) if unnamed else "-" if found else "- (no packs installed here)")
+
 print("\nNo caller (entry points or orphans):", ", ".join(
     f"{n}{'' if f'`{n}`' in readme else ' (not in README)'}" for n in skills if not called_by[n]) or "-")
 
