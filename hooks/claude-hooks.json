@@ -14,7 +14,7 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "mcp__.*__((create|update|merge)_pull_request|issue_write)",
+        "matcher": "Read|mcp__.*__((create|update|merge)_pull_request|issue_write)",
         "hooks": [
           {
             "type": "command",

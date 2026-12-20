@@ -11,6 +11,7 @@ These rules win over any pack file a sheepstack skill tells you to follow (every
 - **Models:** use the tiers in sheepstack's `dispatch` skill. Ignore a pack's own model picks (Opus xhigh, Fable panels, Gemini seats).
 - **Subagents:** at most 3 running at once, and at most 3 for any one pack step. No multi-vendor panels unless the owner asks.
 - **egm reviews:** at most 3 reviewer personas per stage. Run the stages in order and skip any stage the size rule doesn't need.
+- **Edit-only workers:** sheepstack's `hooks/edit-only.js watch` stops a worker past 20 points of a 5-hour window, 5M input tokens or 60 shell commands (one bad build took 51, 10M and 78). The owner can raise a cap for one ticket.
 - **Codex accounts:** when the owner has two, use the first until it runs out, cloud Codex reviews included, then switch to the second. Don't check usage percentages first. On the second, run a local `codex review` rather than the cloud review.
 - **Cursor-only steps:** skip any pack step that calls Cursor tools sheepstack doesn't install: `/deslop`, `control-ui` and `control-cli` (sheepstack's `verify` skill replaces both), Cursor's `/loop`, Automations and Bugbot.
 - **Skipped pstack pass:** `technical-writing`, which `poteto-mode` runs on PR text. sheepstack's `trim-prose` runs `no-comments` itself.

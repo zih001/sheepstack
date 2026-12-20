@@ -9,6 +9,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
+const editOnly = require('./edit-only.js');
 
 // shortcut: one tiny file per session, never pruned; prune here if it ever matters.
 const LOG_DIR = path.join(process.env.CLAUDE_PLUGIN_DATA || os.tmpdir(), 'sheepstack-skill-log');
@@ -307,9 +308,11 @@ function main(raw) {
   }
   if (event !== 'PreToolUse') return;
   const mcp = MCP.exec(input.tool_name || '');
-  const reason = !mcp ? check(input) : mcp[2] ? mcpIssue(input) : mcpCheck(input, mcp[1]);
+  const ti = input.tool_input || {};
+  const reason = /^(Read|view_image)$/.test(input.tool_name) ? editOnly.refuseRead(ti, input.cwd)
+    : (!mcp && editOnly.refuse(ti.command, input.cwd)) || (!mcp ? check(input) : mcp[2] ? mcpIssue(input) : mcpCheck(input, mcp[1]));
   if (reason) process.stdout.write(JSON.stringify({ hookSpecificOutput: {
-    hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: 'sheepstack ship guard: ' + reason } }));
+    hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: (reason.startsWith('edit-only') ? 'sheepstack ' : 'sheepstack ship guard: ') + reason } }));
 }
 
 function run() {

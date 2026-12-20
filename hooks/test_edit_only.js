@@ -1,0 +1,61 @@
+// Self-test: node hooks/test_edit_only.js
+const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { execFileSync } = require('child_process');
+const e = require('./edit-only.js');
+
+const clone = fs.mkdtempSync(path.join(os.tmpdir(), 'edit-only-'));
+fs.mkdirSync(path.join(clone, 'scratch'));
+fs.mkdirSync(path.join(clone, 'src'));
+fs.writeFileSync(path.join(clone, 'src', 'big.ts'), 'x\n'.repeat(400));
+fs.writeFileSync(path.join(clone, 'src', 'small.ts'), 'x\n'.repeat(20));
+const sub = path.join(clone, 'src');
+
+// Not a worker (the lead): nothing is refused.
+assert.strictEqual(e.refuse('npm test', sub), null);
+fs.writeFileSync(path.join(clone, 'scratch', 'edit-only'), 'npx vitest run src/a.test.ts\n');
+process.env.SHEEPSTACK_EDIT_ONLY = clone;
+
+for (const ok of ['rg -n "foo|bar" src', 'sed -n 1,80p big.ts', 'git diff --stat', 'cat small.ts', 'ls && wc -l big.ts',
+  "bash -lc 'rg -n x src | head -20'", 'grep -n x big.ts 2>&1 | tail -n 40', 'npx vitest run src/a.test.ts 2>&1 | tail -n 40'])
+  assert.strictEqual(e.refuse(ok, sub), null, ok);
+for (const bad of ['npm test', 'npx tsc --noEmit', 'node scratch/check.mjs', 'python -m pytest', 'npm run lint &', 'sleep 30',
+  'tail -f scratch/tests.log', 'cat big.ts', 'git commit -am x', "bash -lc 'npm run states -- --only dock'", 'find . -exec rm {} ;',
+  'rg x src; npx playwright test', 'nohup npm test', 'FOO=1 npm test'])
+  assert.ok(e.refuse(bad, sub), bad);
+
+assert.ok(e.refuseRead({ file_path: path.join(clone, 'shot.png') }, sub), 'image');
+assert.ok(e.refuseRead({ file_path: 'big.ts' }, sub), 'whole long file');
+assert.strictEqual(e.refuseRead({ file_path: 'big.ts', limit: 50 }, sub), null, 'a range');
+assert.strictEqual(e.refuseRead({ file_path: 'small.ts' }, sub), null, 'a short file');
+
+// The hook's deny output, through ship-guard.
+const hook = (input, env = process.env) => execFileSync('node', [path.join(__dirname, 'ship-guard.js')], { env, input: JSON.stringify({ hook_event_name: 'PreToolUse', cwd: sub, ...input }) }).toString();
+assert.ok(hook({ tool_name: 'Bash', tool_input: { command: 'npm test' } }).includes('"deny"'));
+assert.ok(hook({ tool_name: 'Read', tool_input: { file_path: 'big.ts' } }).includes('"deny"'));
+assert.strictEqual(hook({ tool_name: 'Bash', tool_input: { command: 'rg -n x' } }), '');
+const lead = { ...process.env };
+delete lead.SHEEPSTACK_EDIT_ONLY;
+assert.strictEqual(hook({ tool_name: 'Bash', tool_input: { command: 'npm test' } }, lead), '', 'the lead is never refused');
+delete process.env.SHEEPSTACK_EDIT_ONLY;
+
+// watch: a fake Codex worker that runs too many commands is stopped, and so is one whose refused command ran.
+const fake = (events) => ['-e', `for (const l of ${JSON.stringify(events)}) console.log(JSON.stringify(l)); setTimeout(() => {}, 5000)`];
+const envOf = ['-e', 'console.log(JSON.stringify({ type: "env", clone: process.env.SHEEPSTACK_EDIT_ONLY }))'];
+assert.ok(execFileSync('node', [path.join(__dirname, 'edit-only.js'), 'watch', '--clone', clone, '--', 'node', ...envOf]).toString().includes(JSON.stringify(clone).slice(1, -1)), 'watch marks its worker');
+const run = (caps, events) => {
+  try { execFileSync('node', [path.join(__dirname, 'edit-only.js'), 'watch', '--clone', clone, ...caps, '--', 'node', ...fake(events)], { stdio: 'pipe' }); return 0; }
+  catch (err) { return err.status; }
+};
+const started = { type: 'item.started', item: { type: 'command_execution', command: 'rg x' } };
+assert.strictEqual(run(['--commands', '2'], [started, started, started]), 124);
+assert.ok(fs.readFileSync(path.join(clone, 'scratch', 'worker-stopped'), 'utf8').includes('commands cap'));
+assert.strictEqual(run([], [{ type: 'item.completed', item: { type: 'command_execution', command: 'npm test', exit_code: 0 } }]), 124);
+assert.ok(fs.readFileSync(path.join(clone, 'scratch', 'worker-stopped'), 'utf8').includes('hook is off'));
+const claudeTurn = { type: 'assistant', message: { usage: { input_tokens: 10, cache_read_input_tokens: 600 }, content: [] } };
+assert.strictEqual(run(['--tokens', '1000'], [claudeTurn, claudeTurn]), 124, 'Claude stream-json tokens');
+
+fs.rmSync(clone, { recursive: true });
+console.log('test_edit_only: ok');
