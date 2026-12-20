@@ -6,14 +6,9 @@
 #   workspace  the folder that holds the sheepstack checkout by default; scans it and its direct subfolders
 #   --yes      do it (without it: a dry run that prints what it would do)
 #   --daily    at most once a day per host (stamp ~/.claude/sheepstack-prune.<date>; output to ~/.claude/sheepstack-prune.log)
-# Merged: the tip is in a merged PR's head, matched by branch name or, for a branch pushed under another name or a
-# detached HEAD, by asking GitHub which merged PR holds the commit. A PR head missing locally is fetched from the PR.
-# Holds (the prune skill): tracked edits, untracked files, an ignored file that looks like a secret (ignored build
-# output and caches go), a nested checkout, commits not in the PR head, use in the last day, a process inside it, the
-# main checkout, the session's own checkout, the default branch, an open PR on the same name. A closed but unmerged PR
-# is not merged. Each hold prints its reason.
-# --daily also fast-forwards this script's own checkout when it sits clean on the default branch, so no host runs an
-# old copy.
+# Holds (the prune skill): tracked edits, untracked files, an ignored file that looks like a secret, a nested
+# checkout, commits not in the PR head, use in the last day, a process inside it, the main checkout, the session's
+# own checkout, an open PR on the same name. A closed but unmerged PR is not merged. Each hold prints its reason.
 # Stale origin branch: never had a merged PR, has no open PR, and its last push (GitHub's activity log) was yours and
 # over a day ago. Held: the default, protected, the Pages source, one an open issue or PR names, any gh failure.
 # A repo is skipped quietly when gh is missing, offline, not authed or origin isn't on GitHub. Linux and Git Bash.
@@ -80,8 +75,7 @@ prune() {   # $1: a main checkout, pwd form
     git -C "$1" cat-file -e "$2^{commit}" 2> /dev/null && return 0
     [ -n "$3" ] && timeout 60 git -C "$1" fetch -q origin "refs/pull/$3/head" 2> /dev/null && git -C "$1" cat-file -e "$2^{commit}" 2> /dev/null
   }
-  # $1 branch (empty when detached), $2 tip, $3 repo dir: true when the tip is in a merged PR's head and no open PR
-  # reuses the name. Sets head (that PR's head) and why (the hold).
+  # $1 branch (empty when detached), $2 tip, $3 repo dir: tip is in a merged PR's head; sets head and why (the hold)
   done_pr() {
     local d="${3:-$MAIN}" pr
     head=""; why="no merged PR holds its tip"
