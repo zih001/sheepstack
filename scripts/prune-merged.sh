@@ -101,7 +101,7 @@ prune() {   # $1: a main checkout, pwd form
     st="$(git -C "$wt" status --short --untracked-files=normal 2>&1)"
     if [ -n "$st" ]; then echo "kept $p: $(head -1 <<< "$st")"; return 1; fi
     # ignored files are build output and caches a build makes again, so they go; one that looks like a secret keeps it
-    st="$(cd "$wt" && find . \( -name .git -o -name node_modules \) -prune -o -type f \( -iname '.env*' -o -iname '*.env' \
+    st="$(cd "$wt" && find . \( -name .git -o -name node_modules \) -prune -o \( -type f -o -type l \) \( -iname '.env*' -o -iname '*.env' \
       -o -iname '*.pem' -o -iname '*.key' -o -iname '*.p12' -o -iname '*.pfx' -o -iname '*.jks' -o -iname '*.keystore' \
       -o -iname 'id_rsa*' -o -iname 'id_ed25519*' -o -iname 'id_ecdsa*' -o -iname .netrc -o -iname .npmrc -o -iname .pypirc \
       -o -ipath '*secret*' -o -ipath '*credential*' -o -ipath '*password*' \) -print 2>&1 | git check-ignore --stdin 2>&1 | head -1)"   # relative: the folder's own name may say secret
