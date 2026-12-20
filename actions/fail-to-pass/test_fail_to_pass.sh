@@ -53,6 +53,9 @@ ok '[ "$(case_run "$fixed; $proves" ref HEAD~1)" = 0 ]' 'the base can be a ref'
 ok '[ "$(case_run "$fixed" nobase does-not-exist)" = 1 ]' 'an unknown base is an error, not green'
 ok '[ "$(F2P_TESTS="(" case_run "$fixed; $proves" regex)" = 1 ]' 'a bad regex is an error, not green'
 ok '[ "$(F2P_TESTS="(^|/)check_" case_run "$fixed; echo \". ./lib.sh; [ \\\"\\\$(add 2 2)\\\" = 4 ]\" > check_add.sh" own)" = 0 ]' 'the tests regex can be set'
+annotates='echo "echo ::error::boom; . ./lib.sh; [ \"\$(add 2 2)\" = 4 ]" > test_ann.sh'
+ok '[ "$(case_run "$fixed; $annotates" ann)" = 0 ] && sed -n "/::stop-commands::/,/::f2p-/p" "$work/ann.out" | grep -q "^::error::boom"' 'the base run'\''s annotations are muted'
+ok '[ "$(case_run "$tweak; $annotates" annpr)" = 1 ] && grep -m1 -B1 "^::error::boom" "$work/annpr.out" | grep -q "on the PR"' 'a PR-run failure still annotates'
 
 # A test renamed and changed in the PR still counts.
 r="$work/ren"; git init -q "$r"; cd "$r" || exit 1
