@@ -22,6 +22,6 @@ description: "Use when the lead assigns a ticket or picks a model for any agent.
 6. **Plan first.** If the ticket's `Plan:` line still says `run deep-plan`, start its planner (step 3) on `deep-plan` (a Codex planner through `codex-worker`), which stops once the plan is in the issue, and wait for it. Builders start only from a ticket the planner marked ready, chores included; a bug is ready once its `Check:` line holds the report and steps; take the ready label off when the build starts.
 7. Write the builder's kickoff with sheepstack's `worker-kickoff` (`/sheepstack:worker-kickoff`, Codex `$sheepstack:worker-kickoff`), with step 3's `Model:` line. When you start the worker's session yourself, that first message is the kickoff. Run this skill and `ticket` before you start it, so the worker doesn't redo them.
 
-8. **A Codex or Gemini pick.** Run `codex-worker` or `gemini-worker`: it starts an edit-only worker in a plain clone, and you check and ship what it leaves.
+8. **A Codex or Gemini pick.** Run `codex-worker` or `gemini-worker`: the picked model only edits in a plain clone; your T3 subagents run the checks, and you ship what it leaves.
 
 Reply with one line per ticket: ticket, tier, vendor and model, effort, harness, and the reason for any change from the ticket.

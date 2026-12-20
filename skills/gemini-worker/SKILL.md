@@ -5,7 +5,7 @@ description: "A step of dispatch, not an entry point. Starts a Gemini worker on 
 
 # gemini-worker
 
-A Gemini worker only edits. The lead that started it runs every check, commits, pushes and opens the PR. The kickoff and its `Model:` line come from `dispatch`.
+The Gemini model the ticket names only edits. As in `codex-worker`, the lead's T3 subagents run every tool call around it, and the lead commits, pushes and opens the PR. The kickoff and its `Model:` line come from `dispatch`.
 
 1. **Start it.** On a machine where the Antigravity CLI (`agy`) is signed in with the owner's subscription (through a Remote Control session there when you can't run commands yourself), make the plain clone and kickoff file the way `codex-worker` step 1 does, with the same ending. Only ever call `agy` itself: never use its sign-in from any other tool, which the subscription's terms forbid. The sandbox sees only the clone, so copy every file the kickoff names or leads to into the clone's `scratch/` and point the kickoff there: each skill folder (the worker brief, sheepstack's `budget`, each pack skill the kickoff names) to `scratch/<plugin>/skills/<skill>/` (that path is what step 2's grep finds), and any other input, such as a saved spec, beside them. Tell it which search tools exist (`grep`; `rg` may be missing). `agy` has no `-C`, so start it from inside the clone, in a terminal that outlives the session (such as tmux):
    `agy -p "$(cat scratch/kickoff.md)" --model <model>-<effort> --mode accept-edits --sandbox --dangerously-skip-permissions --output-format stream-json >> scratch/agy-events.jsonl; echo $? > scratch/worker-exit`
