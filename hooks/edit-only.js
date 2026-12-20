@@ -19,7 +19,8 @@ const say = (what) => `edit-only worker: ${what}. Only edit: the lead runs every
 // Why a shell command is refused, or null.
 function refuse(command, cwd, root = active()) {
   if (!root) return null;
-  let cmd = (Array.isArray(command) ? command.join(' ') : String(command || '')).trim();
+  const argv = Array.isArray(command) && command.length > 2 && /^-(l?c|Command)$/i.test(command[command.length - 2]) ? command.slice(-1) : command;
+  let cmd = (Array.isArray(argv) ? argv.join(' ') : String(argv || '')).trim();
   // A shell wrapper runs its quoted script: check the script.
   const wrap = /^\S*?(?:bash|sh|zsh|pwsh|powershell)(?:\.exe)?\s+(?:-\w+\s+)*(?:-c|-lc|-Command)\s+(["'])([\s\S]*)\1\s*$/i.exec(cmd);
   if (wrap) cmd = wrap[2];
@@ -35,7 +36,7 @@ function refuse(command, cwd, root = active()) {
     if (prog === 'git' ? !GIT_READS.has(toks[1]) : !READS.has(prog)) return say(`\`${toks.slice(0, 2).join(' ')}\` is not a read`);
     if (prog === 'tail' && toks.some((t) => /^(-f|-F|--follow)/.test(t))) return say('no following a log');
     if (prog === 'find' && toks.includes('-exec')) return say('no find -exec');
-    if (/^(cat|gc|get-content|type)$/.test(prog) && toks.slice(1).some((t) => !t.startsWith('-') && lines(path.resolve(cwd || '.', t)) > LONG))
+    if (/^(cat|gc|get-content|type)$/.test(prog) && !toks.some((t) => /^-(TotalCount|Head|Tail)$/i.test(t)) && toks.slice(1).some((t) => !t.startsWith('-') && lines(path.resolve(cwd || '.', t)) > LONG))
       return say(`\`${toks.join(' ')}\` reads a whole file over ${LONG} lines`);
   }
   return null;
