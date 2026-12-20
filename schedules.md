@@ -4,13 +4,13 @@ Every scheduled task sheepstack skills own, one section each, edited in place. W
 
 | Task | Skill | Writes |
 |---|---|---|
-| Daily pack check | `pack-scout` | one pack-scout PR, only when a pack changed |
+| Weekly pack check | `pack-scout` | one pack-scout PR, only when a pack changed |
 | Weekly repo size report | `repo-size` | one pinned issue per repo, rewritten in place |
 
-## Daily pack check (`pack-scout`)
+## Weekly pack check (`pack-scout`)
 
-- Name: `Daily pack check (sheepstack pack-scout)`. Cron: `41 4 * * *` (UTC). A fresh session each run.
-- Prompt: "Daily pack check for sheepstack. Medium effort, no subagents. If sheepstack's default branch has no `skills/pack-scout/check.py`, say 'pack check skipped: pack-scout not on main yet' and stop. Run `python3 skills/pack-scout/check.py`. On NO CHANGE, say 'No pack changes' and stop. On NO BASELINE or an error, report it in one line and stop. Otherwise follow `skills/pack-scout/SKILL.md` for what it listed, within `skills/budget/SKILL.md`: one pack-scout PR, ready for review, assigned to <owner login>, never merged. Open with one line on what changed upstream and whether anything in sheepstack broke."
+- Name: `Weekly pack check (sheepstack pack-scout)`. Cron: `41 4 * * 1` (UTC, Mondays). A fresh session each run.
+- Prompt: "Weekly pack check for sheepstack. Medium effort, no subagents. If sheepstack's default branch has no `skills/pack-scout/check.py`, say 'pack check skipped: pack-scout not on main yet' and stop. Run `python3 skills/pack-scout/check.py`. On NO CHANGE, say 'No pack changes' and stop. On NO BASELINE or an error, report it in one line and stop. Otherwise follow `skills/pack-scout/SKILL.md` for what it listed, within `skills/budget/SKILL.md`: one pack-scout PR, ready for review, assigned to <owner login>, never merged. Open with one line on what changed upstream and whether anything in sheepstack broke."
 
 ## Weekly repo size report (`repo-size`)
 
