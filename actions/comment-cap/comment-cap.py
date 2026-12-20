@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Fails a PR that adds a comment longer than one short line; inputs are in action.yml.
-import io, os, re, subprocess, sys, tokenize
+import collections, io, os, re, subprocess, sys, tokenize
 
 HASH = "py sh bash zsh rb pl r yml yaml toml tf ps1 nix cmake mk".split()
 SLASH = "js jsx ts tsx mjs cjs go rs c h cc cpp hpp java kt kts swift cs scala dart php groovy zig".split()
@@ -86,16 +86,31 @@ def literal_lines(src, ext):
 
 
 def added_lines(base):
-    """Maps each added or modified file to the line numbers the PR added."""
-    diff = git("-c", "core.quotePath=false", "diff", "-U0", "--no-renames", "--diff-filter=AM", base, "HEAD")
-    added, path = {}, None
+    """Maps each added, modified or renamed file to the lines the PR wrote, leaving out lines it only moved."""
+    diff = git("-c", "core.quotePath=false", "diff", "-U0", "-M", base, "HEAD")
+    added, removed, path, hunk = {}, collections.Counter(), None, False
     for line in diff.splitlines():
-        if line.startswith("+++ "):
+        if line.startswith("diff --git "):
+            hunk = False
+        elif not hunk and line.startswith("+++ "):
             path = line[6:] if line.startswith("+++ b/") else None
-        elif line.startswith("@@") and path:
-            start, _, count = re.search(r"\+(\d+)(,(\d+))?", line).groups()
-            added.setdefault(path, set()).update(range(int(start), int(start) + int(count or 1)))
-    return added
+        elif line.startswith("@@"):
+            hunk, n = True, int(re.search(r"\+(\d+)", line).group(1))
+        elif hunk and line.startswith("-"):
+            removed[line[1:].strip()] += 1
+        elif hunk and line.startswith("+") and path:
+            added.setdefault(path, {})[n] = line[1:].strip()
+            n += 1
+    # A line whose text the diff removes elsewhere was moved, not written; each removal covers one copy.
+    wrote = {}
+    for p, lines in added.items():
+        wrote[p] = set()
+        for n, t in lines.items():
+            if removed[t] > 0:
+                removed[t] -= 1
+            else:
+                wrote[p].add(n)
+    return wrote
 
 
 def main():
