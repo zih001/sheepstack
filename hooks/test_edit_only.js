@@ -25,7 +25,7 @@ assert.strictEqual(e.refuse(['/bin/bash', '-lc', 'rg -n x | head'], sub), null, 
 assert.ok(e.refuse(['/bin/bash', '-lc', 'npm test'], sub), 'argv form test');
 for (const bad of ['npm test', 'npx tsc --noEmit', 'node scratch/check.mjs', 'python -m pytest', 'npm run lint &', 'sleep 30',
   'tail -f scratch/tests.log', 'cat big.ts', 'git commit -am x', 'git -C /tmp/x push', "bash -lc 'npm run states -- --only dock'", 'find . -exec rm {} ;',
-  'rg x src; npx playwright test', 'nohup npm test', 'FOO=1 npm test', 'cat "big.ts"', "cat 'big.ts' | head", 'npx vitest run src/a.test.ts && npm run build', 'npx vitest run src/a.test.ts &'])
+  'rg x src; npx playwright test', 'nohup npm test', 'FOO=1 npm test', 'cat "big.ts"', "cat 'big.ts' | head", 'npx vitest run src/a.test.ts && npm run build', 'npx vitest run src/a.test.ts &', 'cd .. && cd src && cat big.ts'])
   assert.ok(e.refuse(bad, sub), bad);
 
 assert.ok(e.refuseRead({ file_path: path.join(clone, 'shot.png') }, sub), 'image');

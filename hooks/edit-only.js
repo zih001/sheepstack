@@ -32,14 +32,16 @@ function refuse(command, cwd, root = active()) {
   const bare = cmd.replace(/"(?:[^"\\]|\\.)*"|'[^']*'/g, (q) => `\u0001${quoted.push(q.slice(1, -1)) - 1}\u0001`);
   const unquote = (t) => t.replace(/\u0001(\d+)\u0001/g, (m, i) => quoted[i]);
   if (/(^|[^&>|])&\s*($|[;\n])/.test(bare) || /\bnohup\b|\bsetsid\b|Start-Process/i.test(bare)) return say('nothing runs in the background');
+  let dir = path.resolve(cwd || '.');
   for (const seg of bare.split(/&&|\|\||[;|\n]/)) {
     const toks = seg.trim().split(/\s+/).filter((t) => t && !/^\w+=/.test(t)).map(unquote);
     if (!toks.length || extra.some((x) => toks.join(' ') === x || toks.join(' ').startsWith(x + ' '))) continue;
     const prog = path.basename(toks[0]).toLowerCase().replace(/\.exe$/, '');
     if (prog === 'git' ? !GIT_READS.has(gitSub(toks)) : !READS.has(prog)) return say(`\`${toks.slice(0, 2).join(' ')}\` is not a read`);
+    if (prog === 'cd') dir = path.resolve(dir, toks[1] || os.homedir());
     if (prog === 'tail' && toks.some((t) => /^(-f|-F|--follow)/.test(t))) return say('no following a log');
     if (prog === 'find' && toks.includes('-exec')) return say('no find -exec');
-    if (/^(cat|gc|get-content|type)$/.test(prog) && !toks.some((t) => /^-(TotalCount|Head|Tail)$/i.test(t)) && toks.slice(1).some((t) => !t.startsWith('-') && lines(path.resolve(cwd || '.', t)) > LONG))
+    if (/^(cat|gc|get-content|type)$/.test(prog) && !toks.some((t) => /^-(TotalCount|Head|Tail)$/i.test(t)) && toks.slice(1).some((t) => !t.startsWith('-') && lines(path.resolve(dir, t)) > LONG))
       return say(`\`${toks.join(' ')}\` reads a whole file over ${LONG} lines`);
   }
   return null;
