@@ -32,6 +32,17 @@ const until = Date.now() + 2000;
 while (alive(Number(fs.readFileSync(pidFile, 'utf8'))) && Date.now() < until) execFileSync('sleep', ['0.1']);
 assert.ok(!alive(Number(fs.readFileSync(pidFile, 'utf8'))), 'grandchild stopped');
 
+// A signal to watch stops the worker too, and a clone with no scratch/ still gets the stop.
+const bare = fs.mkdtempSync(path.join(os.tmpdir(), 'edit-only-bare-'));
+const sig = require('child_process').spawn('node', [path.join(__dirname, 'edit-only.js'), 'watch', '--clone', bare, '--', 'node', '-e', tree.replace(pidFile, pidFile + '2')], { stdio: 'ignore' });
+execFileSync('sleep', ['1']);
+sig.kill('SIGINT');
+const until2 = Date.now() + 3000;
+while (alive(Number(fs.readFileSync(pidFile + '2', 'utf8'))) && Date.now() < until2) execFileSync('sleep', ['0.1']);
+assert.ok(!alive(Number(fs.readFileSync(pidFile + '2', 'utf8'))), 'signal stops the worker');
+assert.ok(fs.readFileSync(path.join(bare, 'scratch', 'worker-stopped'), 'utf8').includes('SIGINT'));
+fs.rmSync(bare, { recursive: true });
+
 // The Codex session log can appear after thread.started; watch keeps looking for it.
 const home = path.join(clone, 'codex-home');
 const late = `const fs = require('fs'), path = require('path'); const d = new Date();

@@ -18,12 +18,16 @@ function watch(argv) {
   const stop = (why) => {
     if (stopped) return;
     stopped = why;
-    fs.writeFileSync(path.join(clone, 'scratch', 'worker-stopped'), why + '\n');
     process.stderr.write('edit-only watch: ' + why + '\n');
-    // The whole tree, so a test or build the worker started stops too.
-    if (process.platform === 'win32') spawn('taskkill', ['/pid', String(child.pid), '/T', '/F']);
-    else process.kill(-child.pid, 'SIGTERM');
+    // The whole tree, so a test or build the worker started stops too; SIGKILL if it ignores SIGTERM.
+    try {
+      if (process.platform === 'win32') spawn('taskkill', ['/pid', String(child.pid), '/T', '/F']);
+      else { process.kill(-child.pid, 'SIGTERM'); setTimeout(() => { try { process.kill(-child.pid, 'SIGKILL'); } catch { /* gone */ } }, 5000).unref(); }
+    } catch { /* already gone */ }
+    try { fs.mkdirSync(path.join(clone, 'scratch'), { recursive: true }); fs.writeFileSync(path.join(clone, 'scratch', 'worker-stopped'), why + '\n'); } catch { /* reason stays on stderr */ }
   };
+  // The worker runs in its own process group, so a signal to watch alone would leave it running uncapped.
+  for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => stop(`watch got ${sig}`));
   const over = () => Object.keys(caps).find((k) => seen[k] > caps[k]);
   let buf = '';
   const counted = new Set();
@@ -53,7 +57,9 @@ function watch(argv) {
     if (!rollout) return;
     const pct = [];
     let tokens = 0;
-    for (const line of fs.readFileSync(rollout, 'utf8').split('\n')) {
+    let text = '';
+    try { text = fs.readFileSync(rollout, 'utf8'); } catch { return; }
+    for (const line of text.split('\n')) {
       if (!line.includes('token_count')) continue;
       try {
         const p = JSON.parse(line).payload || {};
