@@ -107,10 +107,10 @@ prune() {   # $1: a main checkout, pwd form
     st="$(git -C "$wt" status --short --untracked-files=normal 2>&1)"
     if [ -n "$st" ]; then echo "kept $p: $(head -1 <<< "$st")"; return 1; fi
     # ignored files are build output and caches a build makes again, so they go; one that looks like a secret keeps it
-    st="$(find "$wt" \( -name .git -o -name node_modules \) -prune -o -type f \( -iname '.env*' -o -iname '*.env' \
+    st="$(cd "$wt" && find . \( -name .git -o -name node_modules \) -prune -o -type f \( -iname '.env*' -o -iname '*.env' \
       -o -iname '*.pem' -o -iname '*.key' -o -iname '*.p12' -o -iname '*.pfx' -o -iname '*.jks' -o -iname '*.keystore' \
       -o -iname 'id_rsa*' -o -iname 'id_ed25519*' -o -iname 'id_ecdsa*' -o -iname .netrc -o -iname .npmrc -o -iname .pypirc \
-      -o -ipath '*secret*' -o -ipath '*credential*' -o -ipath '*password*' \) -print 2>&1 | git -C "$wt" check-ignore --stdin 2>&1 | head -1)"
+      -o -ipath '*secret*' -o -ipath '*credential*' -o -ipath '*password*' \) -print 2>&1 | git check-ignore --stdin 2>&1 | head -1)"   # relative: the folder's own name may say secret
     if [ -n "$st" ]; then echo "kept $p: ignored secret $st"; return 1; fi
     if [ -n "$(find "$wt" -mindepth 2 -name .git -print -quit 2>&1)" ]; then echo "kept $p: holds a git checkout"; return 1; fi
     if [ -n "$(find "$wt" -path "$wt/.git" -prune -o -newermt '-1 day' -print -quit 2>&1)" ]; then

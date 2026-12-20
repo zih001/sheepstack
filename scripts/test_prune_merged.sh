@@ -43,7 +43,7 @@ mk() {   # $1 branch: a worktree in app.wt/ with one commit, pushed
   G worktree add -q "$t/$1" -b "$1"
   G -C "$t/$1" commit -q --allow-empty -m "$1"; G -C "$t/$1" push -q origin "$1"
 }
-for b in done edits ignored private recent unpushed reopened closed nested busy selfwt renamed renamed2 gonehead; do mk "$b"; done
+for b in done edits ignored private recent unpushed reopened closed nested busy selfwt renamed renamed2 gonehead secret-ui; do mk "$b"; done
 G worktree add -q --detach "$t/det" done                         # detached on a merged commit goes
 G branch -q oddname renamed                                      # a local branch pushed under another name goes
 A="$(G rev-parse gonehead)"; B="$(git -C "$repo.git" -c user.name=t -c user.email=t@t commit-tree -p "$A" -m more "$A^{tree}")"   # PR head made elsewhere,
@@ -72,7 +72,7 @@ G fetch -q origin
 oid() { G rev-parse "$1"; }
 { for b in done edits ignored private recent unpushed reopened nowt nested busy outside selfwt; do echo "MERGED $b $(oid "$b")"; done
   for c in cdone cwip cother cstash cwt ctag; do echo "MERGED $c $(git -C "$t/claude/$c" rev-parse HEAD)"; done
-  echo "MERGED merged2 $(git -C "$other" rev-parse merged2)"; echo "MERGED gonehead $B 9"
+  echo "MERGED merged2 $(git -C "$other" rev-parse merged2)"; echo "MERGED gonehead $B 9"; echo "MERGED secret-ui $(oid secret-ui)"
   echo "COMMIT $(oid renamed) 8 $(oid renamed)"; echo "COMMIT $(oid done) 3 $(oid done)"; echo "OPEN reopened x"; echo "CLOSED closed $(oid closed)"; echo "MENTION mentioned"; echo "PROTECTED guarded"; echo "PAGES gh-pages"; echo "MERGED postmerge $(oid HEAD)"
   for b in stale mentioned guarded gh-pages postmerge oldmerged reopened closed; do echo "ACTIVITY $b $old me"; done
   echo "MERGEDPR oldmerged"
@@ -84,7 +84,7 @@ printf 'scratch/\n.env\nprivate/\n.states-cache/\n' >> "$(G rev-parse --path-for
 git init -q "$t/nested/scratch/clone"                           # a checkout in ignored scratch keeps it
 echo s > "$t/ignored/.env"; mkdir "$t/done/scratch"; echo x > "$t/done/scratch/a"   # .env keeps it, scratch goes
 mkdir "$t/private/private"; echo d > "$t/private/private/deck.txt"                  # ignored output goes
-mkdir -p "$t/done/c/.states-cache"; echo x > "$t/done/c/.states-cache/s"            # so does an ignored cache
+mkdir -p "$t/secret-ui/.states-cache"; echo x > "$t/secret-ui/.states-cache/s"; mkdir -p "$t/done/c/.states-cache"; echo x > "$t/done/c/.states-cache/s"            # so does an ignored cache
 G -C "$t/unpushed" commit -q --allow-empty -m local               # not in the PR head
 find "$t" "$work/outside" -path '*/.git' -prune -o -exec touch -d '2 days ago' {} + ; echo x > "$t/recent/r.txt"; G -C "$t/recent" add r.txt
 G -C "$t/recent" commit -q -m r; G -C "$t/recent" push -q origin recent; sed -i "s/^MERGED recent .*/MERGED recent $(oid recent)/" "$PRS"
@@ -98,7 +98,7 @@ log="$HOME/.claude/sheepstack-prune.log"
 wt() { if [ "$2" = has ]; then ok "[ -d '$t/$1' ]" "worktree $1 removed"; else ok "[ ! -d '$t/$1' ]" "worktree $1 kept"; fi; }
 br() { if [ "$2" = has ]; then ok "G show-ref -q refs/heads/$1" "branch $1 removed"; else ok "! G show-ref -q refs/heads/$1" "branch $1 kept"; fi; }
 rb() { if [ "$2" = has ]; then ok "git -C '$repo.git' show-ref -q refs/heads/$1" "remote $1 removed"; else ok "! git -C '$repo.git' show-ref -q refs/heads/$1" "remote $1 kept"; fi; }
-wt done gone; br done gone; wt private gone; wt renamed gone; wt det gone; wt gonehead gone; br oddname gone; rb done gone; br nowt gone; rb nowt gone
+wt done gone; br done gone; wt private gone; wt renamed gone; wt det gone; wt gonehead gone; wt secret-ui gone; br oddname gone; rb done gone; br nowt gone; rb nowt gone
 ok '[ ! -d "$work/outside" ]' "outside worktree kept"
 ok '[ ! -d "$t/claude/cdone" ] && [ -d "$t/claude/cwip" ]' "merged clone kept, or clone with edits removed"
 ok '[ -d "$t/claude/cother" ]' "clone of another repo removed"
