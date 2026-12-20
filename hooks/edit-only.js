@@ -26,6 +26,7 @@ function watch(argv) {
   };
   const over = () => Object.keys(caps).find((k) => seen[k] > caps[k]);
   let buf = '';
+  const counted = new Set();
   child.stdout.on('data', (c) => {
     process.stdout.write(c);
     buf += c;
@@ -39,7 +40,9 @@ function watch(argv) {
       if (e.type === 'item.started' && item.type === 'command_execution') seen.commands++;
       if (e.type === 'assistant' && e.message) {
         const u = e.message.usage || {};
-        seen.tokens += (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0);
+        // One API turn can arrive as several events with the same id and usage.
+        if (!counted.has(e.message.id)) seen.tokens += (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0);
+        counted.add(e.message.id);
         for (const b of e.message.content || []) if (b.type === 'tool_use' && b.name === 'Bash') seen.commands++;
       }
     }

@@ -17,8 +17,9 @@ const run = (caps, events) => {
 const started = { type: 'item.started', item: { type: 'command_execution', command: 'rg x' } };
 assert.strictEqual(run(['--commands', '2'], [started, started, started]), 124);
 assert.ok(fs.readFileSync(path.join(clone, 'scratch', 'worker-stopped'), 'utf8').includes('commands cap'));
-const claudeTurn = { type: 'assistant', message: { usage: { input_tokens: 10, cache_read_input_tokens: 600 }, content: [] } };
-assert.strictEqual(run(['--tokens', '1000'], [claudeTurn, claudeTurn]), 124, 'Claude stream-json tokens');
+const turn = (id) => ({ type: 'assistant', message: { id, usage: { input_tokens: 10, cache_read_input_tokens: 600 }, content: [] } });
+assert.strictEqual(run(['--tokens', '1000'], [turn('a'), turn('b')]), 124, 'Claude stream-json tokens');
+assert.strictEqual(run(['--tokens', '1000'], [turn('a'), turn('a'), { type: 'done' }]), 0, 'one turn split over two events counts once');
 
 // A stop ends the worker's whole process tree.
 const pidFile = path.join(clone, 'grandchild.pid');
