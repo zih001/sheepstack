@@ -14,7 +14,7 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "Bash|view_image",
+        "matcher": "Bash",
         "hooks": [
           {
             "type": "command",
