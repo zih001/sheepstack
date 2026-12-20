@@ -48,7 +48,13 @@ fi
 
 # Runs one test file in the checkout as it stands; returns its exit code.
 # shortcut: a fixed 10-minute cap per run; make it an input if a real suite needs longer.
-one() { echo "::group::$1 on the $2"; F2P_FILE="$1" timeout 600 bash -c "$run"; local c=$?; echo "::endgroup::"; return "$c"; }
+# The base run is meant to fail, so stop-commands mutes the ::error annotations its reporter prints.
+one() {
+  local t="" c; echo "::group::$1 on the $2"
+  [ "$2" = base ] && { t="f2p-$RANDOM$RANDOM"; echo "::stop-commands::$t"; }
+  F2P_FILE="$1" timeout 600 bash -c "$run"; c=$?
+  [ -n "$t" ] && echo "::$t::"; echo "::endgroup::"; return "$c"
+}
 declare -A on_pr
 for f in "${files[@]}"; do one "$f" PR; on_pr[$f]=$?; done
 # Base code, the PR's tests on top: base versions of every tracked file, minus files the PR added.

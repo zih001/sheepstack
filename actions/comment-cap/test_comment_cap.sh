@@ -43,5 +43,20 @@ is 1 a.sh 'f\n' 'cat <<EOF\nx\nEOF\n# one\n# two\nf\n' 'comments after a heredoc
 
 is 1 a.sh 'f\n' 'mask=$((1 << 8))\nn=$((x << y))\n# one\n# two\nf\n' 'an arithmetic shift is not a heredoc'
 
+# $2 = shell that writes the base, $3 = shell that makes the PR from it.
+moved() {
+  local r got; r="$(mktemp -d -p "$work")"; git init -q "$r"; cd "$r" || return
+  eval "$2"; git add -A; git commit -qm base; local base; base="$(git rev-parse HEAD)"
+  eval "$3"; git add -A; git commit -qm pr
+  CC_BASE="$base" python3 "$here/comment-cap.py" > "$work/out" 2>&1; got=$?
+  if [ "$got" = "$1" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL ($got): $4"; cat "$work/out"; fi
+}
+old='printf "import a\\n# one\\n# two\\nx = 1\\n" > old.py'
+moved 0 "$old" 'git mv old.py new.py; sed -i "s/import a/import b/" new.py' 'a renamed file with an import edit passes'
+moved 0 "$old; echo y = 2 >> old.py" 'printf "# one\\n# two\\nx = 1\\n" > cut.py; printf "import a\\ny = 2\\n" > old.py' 'a comment cut into a new file passes'
+moved 0 "$old" 'printf "def f():\\n    # one\\n    # two\\n    x = 1\\n" > split.py; git rm -q old.py' 'a reindented comment moved from a deleted file passes'
+moved 1 "$old" 'printf "# one, reworded\\n# two, reworded\\nx = 1\\n" > cut.py; git rm -q old.py' 'a moved comment the PR rewords counts'
+moved 1 "$old" 'git mv old.py new.py; printf "# three\\n# four\\n" >> new.py' 'a comment written into a renamed file counts'
+
 echo "comment-cap self-test: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
