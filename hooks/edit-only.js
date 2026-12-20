@@ -7,6 +7,8 @@ const { spawn } = require('child_process');
 const READS = new Set(('rg grep egrep fgrep sed head tail ls find wc cat nl sort uniq cut awk tr diff file stat pwd echo printf '
   + 'test true false cd mkdir cp mv rm touch basename dirname realpath jq select-string get-childitem get-content gci gc sls dir type').split(' '));
 const GIT_READS = new Set('diff status log show grep ls-files blame rev-parse branch'.split(' '));
+// git's subcommand after global options such as -C <path>, -c k=v and --no-pager.
+const gitSub = (toks) => { let i = 1; while (/^-/.test(toks[i] || '')) i += /^-[Cc]$/.test(toks[i]) ? 2 : 1; return toks[i]; };
 const IMAGE = /\.(png|jpe?g|gif|webp|bmp)$/i;
 const LONG = 300; // lines
 
@@ -34,7 +36,7 @@ function refuse(command, cwd, root = active()) {
     const toks = seg.trim().split(/\s+/).filter((t) => t && !/^\w+=/.test(t)).map(unquote);
     if (!toks.length || extra.some((x) => toks.join(' ') === x || toks.join(' ').startsWith(x + ' '))) continue;
     const prog = path.basename(toks[0]).toLowerCase().replace(/\.exe$/, '');
-    if (prog === 'git' ? !GIT_READS.has(toks[1]) : !READS.has(prog)) return say(`\`${toks.slice(0, 2).join(' ')}\` is not a read`);
+    if (prog === 'git' ? !GIT_READS.has(gitSub(toks)) : !READS.has(prog)) return say(`\`${toks.slice(0, 2).join(' ')}\` is not a read`);
     if (prog === 'tail' && toks.some((t) => /^(-f|-F|--follow)/.test(t))) return say('no following a log');
     if (prog === 'find' && toks.includes('-exec')) return say('no find -exec');
     if (/^(cat|gc|get-content|type)$/.test(prog) && !toks.some((t) => /^-(TotalCount|Head|Tail)$/i.test(t)) && toks.slice(1).some((t) => !t.startsWith('-') && lines(path.resolve(cwd || '.', t)) > LONG))

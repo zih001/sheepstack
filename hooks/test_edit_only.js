@@ -18,13 +18,13 @@ assert.strictEqual(e.refuse('npm test', sub), null);
 fs.writeFileSync(path.join(clone, 'scratch', 'edit-only'), 'npx vitest run src/a.test.ts\n');
 process.env.SHEEPSTACK_EDIT_ONLY = clone;
 
-for (const ok of ['rg -n "foo|bar" src', 'sed -n 1,80p big.ts', 'git diff --stat', 'cat small.ts', 'ls && wc -l big.ts',
+for (const ok of ['rg -n "foo|bar" src', 'sed -n 1,80p big.ts', 'git diff --stat', 'cat small.ts', 'ls && wc -l big.ts', 'git --no-pager diff', 'git -C /tmp/x status --short', 'git -c core.pager=cat log -3',
   "bash -lc 'rg -n x src | head -20'", 'grep -n x big.ts 2>&1 | tail -n 40', 'npx vitest run src/a.test.ts 2>&1 | tail -n 40'])
   assert.strictEqual(e.refuse(ok, sub), null, ok);
 assert.strictEqual(e.refuse(['/bin/bash', '-lc', 'rg -n x | head'], sub), null, 'argv form');
 assert.ok(e.refuse(['/bin/bash', '-lc', 'npm test'], sub), 'argv form test');
 for (const bad of ['npm test', 'npx tsc --noEmit', 'node scratch/check.mjs', 'python -m pytest', 'npm run lint &', 'sleep 30',
-  'tail -f scratch/tests.log', 'cat big.ts', 'git commit -am x', "bash -lc 'npm run states -- --only dock'", 'find . -exec rm {} ;',
+  'tail -f scratch/tests.log', 'cat big.ts', 'git commit -am x', 'git -C /tmp/x push', "bash -lc 'npm run states -- --only dock'", 'find . -exec rm {} ;',
   'rg x src; npx playwright test', 'nohup npm test', 'FOO=1 npm test', 'cat "big.ts"', "cat 'big.ts' | head", 'npx vitest run src/a.test.ts && npm run build', 'npx vitest run src/a.test.ts &'])
   assert.ok(e.refuse(bad, sub), bad);
 
