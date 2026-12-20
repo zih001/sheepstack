@@ -56,6 +56,7 @@ moved 0 "$old" 'git mv old.py new.py; sed -i "s/import a/import b/" new.py' 'a r
 moved 0 "$old; echo y = 2 >> old.py" 'printf "# one\\n# two\\nx = 1\\n" > cut.py; printf "import a\\ny = 2\\n" > old.py' 'a comment cut into a new file passes'
 moved 0 "$old" 'printf "def f():\\n    # one\\n    # two\\n    x = 1\\n" > split.py; git rm -q old.py' 'a reindented comment moved from a deleted file passes'
 moved 1 "$old" 'printf "# one, reworded\\n# two, reworded\\nx = 1\\n" > cut.py; git rm -q old.py' 'a moved comment the PR rewords counts'
+moved 1 "$old" 'printf "# one\\n# two\\nx = 1\\n" > a.py; cp a.py b.py; git rm -q old.py' 'a moved comment pasted twice counts once'
 moved 1 "$old" 'git mv old.py new.py; printf "# three\\n# four\\n" >> new.py' 'a comment written into a renamed file counts'
 
 echo "comment-cap self-test: $pass passed, $fail failed"
