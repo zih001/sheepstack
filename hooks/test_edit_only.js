@@ -25,7 +25,7 @@ assert.strictEqual(e.refuse(['/bin/bash', '-lc', 'rg -n x | head'], sub), null, 
 assert.ok(e.refuse(['/bin/bash', '-lc', 'npm test'], sub), 'argv form test');
 for (const bad of ['npm test', 'npx tsc --noEmit', 'node scratch/check.mjs', 'python -m pytest', 'npm run lint &', 'sleep 30',
   'tail -f scratch/tests.log', 'cat big.ts', 'git commit -am x', "bash -lc 'npm run states -- --only dock'", 'find . -exec rm {} ;',
-  'rg x src; npx playwright test', 'nohup npm test', 'FOO=1 npm test', 'cat "big.ts"', "cat 'big.ts' | head"])
+  'rg x src; npx playwright test', 'nohup npm test', 'FOO=1 npm test', 'cat "big.ts"', "cat 'big.ts' | head", 'npx vitest run src/a.test.ts && npm run build', 'npx vitest run src/a.test.ts &'])
   assert.ok(e.refuse(bad, sub), bad);
 
 assert.ok(e.refuseRead({ file_path: path.join(clone, 'shot.png') }, sub), 'image');
@@ -58,6 +58,16 @@ assert.strictEqual(run([], [{ type: 'item.completed', item: { type: 'command_exe
 assert.ok(fs.readFileSync(path.join(clone, 'scratch', 'worker-stopped'), 'utf8').includes('hook is off'));
 const claudeTurn = { type: 'assistant', message: { usage: { input_tokens: 10, cache_read_input_tokens: 600 }, content: [] } };
 assert.strictEqual(run(['--tokens', '1000'], [claudeTurn, claudeTurn]), 124, 'Claude stream-json tokens');
+
+// A stop ends the worker's whole process tree.
+const pidFile = path.join(clone, 'grandchild.pid');
+const tree = `const { spawn } = require('child_process'); const g = spawn('sleep', ['30']); require('fs').writeFileSync(${JSON.stringify(pidFile)}, String(g.pid));
+setTimeout(() => { for (let i = 0; i < 3; i++) console.log(JSON.stringify(${JSON.stringify(started)})); }, 300); setTimeout(() => {}, 30000);`;
+try { execFileSync('node', [path.join(__dirname, 'edit-only.js'), 'watch', '--clone', clone, '--commands', '2', '--', 'node', '-e', tree], { stdio: 'pipe' }); } catch { /* 124 */ }
+const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+const until = Date.now() + 2000;
+while (alive(Number(fs.readFileSync(pidFile, 'utf8'))) && Date.now() < until) execFileSync('sleep', ['0.1']);
+assert.ok(!alive(Number(fs.readFileSync(pidFile, 'utf8'))), 'grandchild stopped');
 
 // The Codex session log can appear after thread.started; watch keeps looking for it.
 const home = path.join(clone, 'codex-home');

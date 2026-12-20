@@ -26,14 +26,13 @@ function refuse(command, cwd, root = active()) {
   if (wrap) cmd = wrap[2];
   let extra = [];
   try { extra = fs.readFileSync(path.join(root, 'scratch', 'edit-only'), 'utf8').split('\n').map((l) => l.trim()).filter(Boolean); } catch { /* no extra command */ }
-  if (extra.some((e) => cmd.startsWith(e))) return null;
   const quoted = [];
   const bare = cmd.replace(/"(?:[^"\\]|\\.)*"|'[^']*'/g, (q) => `\u0001${quoted.push(q.slice(1, -1)) - 1}\u0001`);
   const unquote = (t) => t.replace(/\u0001(\d+)\u0001/g, (m, i) => quoted[i]);
   if (/(^|[^&>|])&\s*($|[;\n])/.test(bare) || /\bnohup\b|\bsetsid\b|Start-Process/i.test(bare)) return say('nothing runs in the background');
   for (const seg of bare.split(/&&|\|\||[;|\n]/)) {
     const toks = seg.trim().split(/\s+/).filter((t) => t && !/^\w+=/.test(t)).map(unquote);
-    if (!toks.length) continue;
+    if (!toks.length || extra.some((x) => toks.join(' ') === x || toks.join(' ').startsWith(x + ' '))) continue;
     const prog = path.basename(toks[0]).toLowerCase().replace(/\.exe$/, '');
     if (prog === 'git' ? !GIT_READS.has(toks[1]) : !READS.has(prog)) return say(`\`${toks.slice(0, 2).join(' ')}\` is not a read`);
     if (prog === 'tail' && toks.some((t) => /^(-f|-F|--follow)/.test(t))) return say('no following a log');
@@ -59,7 +58,7 @@ function watch(argv) {
   const opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 && i < cut ? argv[i + 1] : d; };
   const clone = path.resolve(opt('clone', '.'));
   const caps = { points: Number(opt('points', 20)), tokens: Number(opt('tokens', 5e6)), commands: Number(opt('commands', 60)) };
-  const child = spawn(argv[cut + 1], argv.slice(cut + 2), { stdio: ['inherit', 'pipe', 'inherit'], shell: process.platform === 'win32', env: { ...process.env, SHEEPSTACK_EDIT_ONLY: clone } });
+  const child = spawn(argv[cut + 1], argv.slice(cut + 2), { stdio: ['inherit', 'pipe', 'inherit'], shell: process.platform === 'win32', detached: process.platform !== 'win32', env: { ...process.env, SHEEPSTACK_EDIT_ONLY: clone } });
   const seen = { points: 0, tokens: 0, commands: 0 };
   let rollout = null;
   let thread = null;
@@ -69,7 +68,9 @@ function watch(argv) {
     stopped = why;
     fs.writeFileSync(path.join(clone, 'scratch', 'worker-stopped'), why + '\n');
     process.stderr.write('edit-only watch: ' + why + '\n');
-    child.kill();
+    // The whole tree, so a test or build the worker started stops too.
+    if (process.platform === 'win32') spawn('taskkill', ['/pid', String(child.pid), '/T', '/F']);
+    else process.kill(-child.pid, 'SIGTERM');
   };
   const over = () => Object.keys(caps).find((k) => seen[k] > caps[k]);
   let buf = '';
