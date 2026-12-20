@@ -27,10 +27,12 @@ function refuse(command, cwd, root = active()) {
   let extra = [];
   try { extra = fs.readFileSync(path.join(root, 'scratch', 'edit-only'), 'utf8').split('\n').map((l) => l.trim()).filter(Boolean); } catch { /* no extra command */ }
   if (extra.some((e) => cmd.startsWith(e))) return null;
-  const bare = cmd.replace(/"(?:[^"\\]|\\.)*"|'[^']*'/g, 'Q');
+  const quoted = [];
+  const bare = cmd.replace(/"(?:[^"\\]|\\.)*"|'[^']*'/g, (q) => `\u0001${quoted.push(q.slice(1, -1)) - 1}\u0001`);
+  const unquote = (t) => t.replace(/\u0001(\d+)\u0001/g, (m, i) => quoted[i]);
   if (/(^|[^&>|])&\s*($|[;\n])/.test(bare) || /\bnohup\b|\bsetsid\b|Start-Process/i.test(bare)) return say('nothing runs in the background');
   for (const seg of bare.split(/&&|\|\||[;|\n]/)) {
-    const toks = seg.trim().split(/\s+/).filter((t) => t && !/^\w+=/.test(t));
+    const toks = seg.trim().split(/\s+/).filter((t) => t && !/^\w+=/.test(t)).map(unquote);
     if (!toks.length) continue;
     const prog = path.basename(toks[0]).toLowerCase().replace(/\.exe$/, '');
     if (prog === 'git' ? !GIT_READS.has(toks[1]) : !READS.has(prog)) return say(`\`${toks.slice(0, 2).join(' ')}\` is not a read`);
@@ -60,6 +62,7 @@ function watch(argv) {
   const child = spawn(argv[cut + 1], argv.slice(cut + 2), { stdio: ['inherit', 'pipe', 'inherit'], shell: process.platform === 'win32', env: { ...process.env, SHEEPSTACK_EDIT_ONLY: clone } });
   const seen = { points: 0, tokens: 0, commands: 0 };
   let rollout = null;
+  let thread = null;
   let stopped = null;
   const stop = (why) => {
     if (stopped) return;
@@ -79,9 +82,9 @@ function watch(argv) {
       let e;
       try { e = JSON.parse(line); } catch { continue; }
       const item = e.item || {};
-      if (e.type === 'thread.started' && e.thread_id) rollout = findRollout(e.thread_id);
+      if (e.type === 'thread.started' && e.thread_id) thread = e.thread_id;
       if (e.type === 'item.started' && item.type === 'command_execution') seen.commands++;
-      if (e.type === 'item.completed' && item.type === 'command_execution' && item.exit_code === 0 && refuse(item.command, clone, clone))
+      if (e.type === 'item.completed' && item.type === 'command_execution' && typeof item.exit_code === 'number' && refuse(item.command, clone, clone))
         stop(`a refused command ran (${String(item.command).slice(0, 80)}): the edit-only hook is off; trust it in /hooks`);
       if (e.type === 'assistant' && e.message) {
         const u = e.message.usage || {};
@@ -92,6 +95,7 @@ function watch(argv) {
     if (over()) stop(`${over()} cap passed (${seen[over()]} > ${caps[over()]})`);
   });
   const timer = setInterval(() => {
+    rollout = rollout || (thread && findRollout(thread));
     if (!rollout) return;
     const pct = [];
     let tokens = 0;

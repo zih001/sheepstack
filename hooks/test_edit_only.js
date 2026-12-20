@@ -25,7 +25,7 @@ assert.strictEqual(e.refuse(['/bin/bash', '-lc', 'rg -n x | head'], sub), null, 
 assert.ok(e.refuse(['/bin/bash', '-lc', 'npm test'], sub), 'argv form test');
 for (const bad of ['npm test', 'npx tsc --noEmit', 'node scratch/check.mjs', 'python -m pytest', 'npm run lint &', 'sleep 30',
   'tail -f scratch/tests.log', 'cat big.ts', 'git commit -am x', "bash -lc 'npm run states -- --only dock'", 'find . -exec rm {} ;',
-  'rg x src; npx playwright test', 'nohup npm test', 'FOO=1 npm test'])
+  'rg x src; npx playwright test', 'nohup npm test', 'FOO=1 npm test', 'cat "big.ts"', "cat 'big.ts' | head"])
   assert.ok(e.refuse(bad, sub), bad);
 
 assert.ok(e.refuseRead({ file_path: path.join(clone, 'shot.png') }, sub), 'image');
@@ -54,10 +54,22 @@ const run = (caps, events) => {
 const started = { type: 'item.started', item: { type: 'command_execution', command: 'rg x' } };
 assert.strictEqual(run(['--commands', '2'], [started, started, started]), 124);
 assert.ok(fs.readFileSync(path.join(clone, 'scratch', 'worker-stopped'), 'utf8').includes('commands cap'));
-assert.strictEqual(run([], [{ type: 'item.completed', item: { type: 'command_execution', command: 'npm test', exit_code: 0 } }]), 124);
+assert.strictEqual(run([], [{ type: 'item.completed', item: { type: 'command_execution', command: 'npm test', exit_code: 1 } }]), 124);
 assert.ok(fs.readFileSync(path.join(clone, 'scratch', 'worker-stopped'), 'utf8').includes('hook is off'));
 const claudeTurn = { type: 'assistant', message: { usage: { input_tokens: 10, cache_read_input_tokens: 600 }, content: [] } };
 assert.strictEqual(run(['--tokens', '1000'], [claudeTurn, claudeTurn]), 124, 'Claude stream-json tokens');
+
+// The Codex session log can appear after thread.started; watch keeps looking for it.
+const home = path.join(clone, 'codex-home');
+const late = `const fs = require('fs'), path = require('path'); const d = new Date();
+const dir = path.join(${JSON.stringify(home)}, 'sessions', String(d.getFullYear()), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0'));
+console.log(JSON.stringify({ type: 'thread.started', thread_id: 'abc' }));
+setTimeout(() => { fs.mkdirSync(dir, { recursive: true }); const l = JSON.stringify({ payload: { type: 'token_count', info: { last_token_usage: { input_tokens: 2000 } } } });
+fs.writeFileSync(path.join(dir, 'rollout-t-abc.jsonl'), l + '\\n' + l + '\\n'); }, 500); setTimeout(() => {}, 20000);`;
+let status = 0;
+try { execFileSync('node', [path.join(__dirname, 'edit-only.js'), 'watch', '--clone', clone, '--tokens', '1000', '--', 'node', '-e', late], { stdio: 'pipe', env: { ...process.env, CODEX_HOME: home } }); }
+catch (err) { status = err.status; }
+assert.strictEqual(status, 124, 'late session log');
 
 fs.rmSync(clone, { recursive: true });
 console.log('test_edit_only: ok');
