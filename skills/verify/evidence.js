@@ -43,7 +43,8 @@ function evidenceGap(body, api) {
     let text;
     try { text = api(`repos/${c[1]}/issues/comments/${c[2]}`, '{body}').body; }
     catch (e) { out.push(`couldn't read ${link} (${String(e.message).split('\n')[0]}).`); continue; }
-    const urls = [...new Set([...(text || '').matchAll(IMG)].map((m) => m[1] || m[2]))];
+    const shown = (text || '').replace(/^ {0,3}(```|~~~)[\s\S]*?^ {0,3}\1|`[^`\n]*`/gm, ''); // code never renders an image
+    const urls = [...new Set([...shown.matchAll(IMG)].map((m) => m[1] || m[2]))];
     if (!urls.length) {
       if (!reason.test(text) && !reason.test(rest)) out.push(`${link} has no inline images. A change a user sees needs its shots in that comment ` +
         '(verify step 3); until then the result is inconclusive. With nothing to show, or no Evidence route, add a "no-evidence: <why>" line to the comment.');

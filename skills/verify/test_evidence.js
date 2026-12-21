@@ -37,6 +37,10 @@ assert.match(evidenceGap(body(), api('![a](https://example.com/a.png)')), /examp
 assert.strictEqual(evidenceGap(body(), api('![a](https://github.com/o/r/raw/80d7d19/shot.png)', { '': ['shot.png'] })), null, 'file at the repo root');
 assert.match(evidenceGap('gh pr edit 7 --body "## sheepstack\nverify: https://github.com/o/r/pull/7#issuecomment-42"', api('words')), /no inline images/, 'inline body');
 
+assert.match(evidenceGap(body(), api('```\n![after](https://github.com/user-attachments/assets/1)\n```')), /no inline images/, 'fenced code');
+assert.match(evidenceGap(body(), api('Use `![a](https://github.com/user-attachments/assets/1)`.')), /no inline images/, 'code span');
+assert.strictEqual(evidenceGap(body(), api('```\ncode\n```\n![a](https://github.com/user-attachments/assets/1)')), null, 'image after a code block');
+
 // What the verify line points at.
 assert.strictEqual(evidenceGap(body('verify: skipped: docs only'), () => assert.fail('no lookup')), null);
 assert.strictEqual(evidenceGap('no sheepstack section', () => assert.fail('no lookup')), null);
