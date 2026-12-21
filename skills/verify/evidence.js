@@ -17,11 +17,9 @@ function badLink(url, dir) {
   const m = RAW.exec(url);
   if (!m) return 'not an --attach upload or https://github.com/<owner>/<repo>/raw/<sha>/<path>, so nothing shows it renders for the owner.';
   if (!/^[0-9a-f]{7,40}$/.test(m[2])) return 'pin it to a commit sha; a branch link breaks once the files are removed.';
-  const file = decodeURIComponent(m[3]);
-  const at = file.lastIndexOf('/');
-  const folder = file.slice(0, at), name = file.slice(at + 1);
-  const names = dir(m[1], m[2], folder);
-  return names.includes(name) ? null : `not in ${m[1]} at ${m[2]}.`;
+  const at = m[3].lastIndexOf('/'); // the folder stays URL-encoded for the route; listed names are plain
+  const names = dir(m[1], m[2], m[3].slice(0, at));
+  return names.includes(decodeURIComponent(m[3].slice(at + 1))) ? null : `not in ${m[1]} at ${m[2]}.`;
 }
 
 // Problems with the evidence behind each "verify: <comment link>" line of the body's
