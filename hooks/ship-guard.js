@@ -1,6 +1,6 @@
 // sheepstack ship guard. Logs the skills a Claude Code session invokes (Skill tool
 // calls and /plugin:skill prompts) and the SKILL.md files it reads, then, before a
-// Bash call, refuses a PR that is or goes ready without its verify lines, a "no-test:"
+// Bash call, refuses a PR that is or goes ready without its verify lines or their evidence, a "no-test:"
 // line without its "no-test review:" link, a "Skills used:" or "Planned with:" line
 // naming a skill this session never ran, and a "Planned with:" ticket without its
 // Model and Check lines. It sees Bash calls
@@ -9,6 +9,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
+const { evidenceGap } = require('../skills/verify/evidence.js');
 
 // shortcut: one tiny file per session, never pruned; prune here if it ever matters.
 const LOG_DIR = path.join(process.env.CLAUDE_PLUGIN_DATA || os.tmpdir(), 'sheepstack-skill-log');
@@ -84,6 +85,9 @@ function verifyGap(body) {
     return 'the PR body has a "no-test:" line but no "no-test review: <link>" line. Have its reason judged (sheepstack review step 5c) and link the verdict.';
   return null;
 }
+
+// What blocks a PR from going ready: its verify lines, then the evidence they link.
+const shipGap = (body) => verifyGap(body) || evidenceGap(body, module.exports.ghApi);
 
 // Read with REST (cloud sessions refuse GraphQL).
 const ghApi = (route, jq, cwd) => JSON.parse(execFileSync('gh', ['api', route, '--jq', jq],
@@ -210,7 +214,7 @@ function check(input) {
   const t = target(bare);
   if (t) {
     if (!t.n) return 'name the PR number, so the ship guard can read its body.';
-    try { return verifyGap(module.exports.ghPr(t.repo, t.n, cwd).body); } catch (e) { return lookupFailed(t.n, e); }
+    try { return shipGap(module.exports.ghPr(t.repo, t.n, cwd).body); } catch (e) { return lookupFailed(t.n, e); }
   }
   const createApi = /repos\/[^\s'"]+\/pulls['"]?(\s|$)/.test(bare) && /\btitle=|\s--input[\s=]/.test(bare);
   const create = /\bgh\s+pr\s+create\b/.test(bare) || createApi;
@@ -244,7 +248,7 @@ function mcpCheck(input, verb) {
   if (verb === 'create') return vet(input, a.body || '', a.draft !== true, null, null);
   let old;
   try { old = module.exports.ghPr(repo, n, input.cwd); } catch (e) { return lookupFailed(n, e); }
-  if (verb === 'merge') return verifyGap(old.body);
+  if (verb === 'merge') return shipGap(old.body);
   return vet(input, 'body' in a ? a.body || '' : old.body, a.draft === true ? false : a.draft === false || !old.draft, old, n);
 }
 
@@ -259,7 +263,7 @@ function mcpIssue(input) {
 
 // Shared tail for create and edit: verify lines on a ready PR, then the Skills used claims.
 function vet(input, text, ready, old, n) {
-  const gap = ready && verifyGap(text);
+  const gap = ready && shipGap(text);
   if (gap) return gap + (n ? ` Or turn it back to a draft first (gh pr ready ${n} --undo).` : ' Or open it as a draft.');
   return claimGap(input, 'Skills used', text, old && (() => ({ body: old.body })));
 }
@@ -318,4 +322,4 @@ function run() {
 }
 
 if (require.main === module) run();
-module.exports = { verifyGap, claimed, target, invoked, logFile, main, run, ghPr, ghIssue, bareOf };
+module.exports = { verifyGap, claimed, target, invoked, logFile, main, run, ghPr, ghIssue, ghApi, bareOf };

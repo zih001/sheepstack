@@ -6,9 +6,9 @@ const SHA = '80d7d19086b23202cc968bd98e6c11e6127dbaae';
 const body = (line = 'verify: https://github.com/o/r/pull/7#issuecomment-42 (pass)') => `Closes #1\n## sheepstack\n${line}\n`;
 // A fake GitHub: one comment, and the files each evidence folder holds at SHA.
 const api = (comment, files = { 'evidence/7': ['before.png', 'after.png'] }) => (route) => {
-  if (route === 'repos/o/r/issues/comments/42') { if (comment === null) throw new Error('HTTP 404'); return comment; }
+  if (route === 'repos/o/r/issues/comments/42') { if (comment === null) throw new Error('HTTP 404'); return { body: comment }; }
   const m = /^repos\/o\/r\/contents\/(.+)\?ref=([0-9a-f]+)$/.exec(route);
-  if (m && m[2] === SHA && files[m[1]]) return files[m[1]];
+  if (m && SHA.startsWith(m[2]) && files[m[1]]) return files[m[1]];
   throw new Error('HTTP 404: Not Found');
 };
 const raw = (f) => `https://github.com/o/r/raw/${SHA}/evidence/7/${f}`;
