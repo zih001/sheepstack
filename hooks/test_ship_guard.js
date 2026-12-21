@@ -15,6 +15,9 @@ const pre = (command, session_id = 'none') => {
   return out && JSON.parse(out).hookSpecificOutput.permissionDecisionReason;
 };
 const stubPr = (pr) => { g.ghPr = () => pr; };
+// Every verify comment the tests link shows one uploaded image; the evidence tests below change it.
+const shot = { body: '![after](https://github.com/user-attachments/assets/1)' };
+g.ghApi = () => shot;
 const tmp = (name, text) => { const p = path.join(os.tmpdir(), name); fs.writeFileSync(p, text); return p; };
 
 // verifyGap: one line per ticket, inside the sheepstack section.
@@ -66,6 +69,14 @@ assert.ok(pre('gh pr merge --squash 64').includes('0 verify line'), 'a flag befo
 assert.ok(pre('gh api graphql -f query=\'mutation{mergePullRequest(input:{})}\'').includes('gh pr ready/merge'));
 stubPr({ body: 'Closes #1\n' + ok, draft: false });
 assert.strictEqual(pre('gh pr merge 64'), '');
+// The verify comment's evidence: a report with no images, or images the owner can't load, blocks ready and merge.
+shot.body = 'All good, the row fades.';
+assert.ok(pre('gh pr ready 64').includes('no inline images'));
+assert.ok(pre('gh pr edit 64 --body "Closes #1\n' + ok + '"').includes('no inline images'), 'editing a ready PR');
+shot.body = '![a](https://raw.githubusercontent.com/o/r/abc1234/e/a.png)';
+assert.ok(pre('gh pr merge 64').includes('raw.githubusercontent.com'));
+assert.strictEqual(pre('gh pr create --draft --title t --body "Closes #1\n' + ok + '"'), '', 'a draft is not checked yet');
+shot.body = '![after](https://github.com/user-attachments/assets/1)';
 assert.ok(pre('gh api graphql -F query=@' + tmp('rg-m.graphql', 'mutation { mergePullRequest(input: {}) { clientMutationId } }')).includes('gh pr ready/merge'));
 g.ghPr = (repo, n) => (n === '6' ? { body: 'Closes #1\n## sheepstack\n', draft: false } : { body: 'Closes #1\n' + ok, draft: false });
 assert.ok(pre('gh pr ready 5 && gh pr merge 6 --squash').includes('one issue or PR write'), 'one PR write per call');
@@ -82,7 +93,7 @@ assert.strictEqual(pre('gh api -X PATCH repos/o/r/pulls/5 --input ' + tmp('rg-ti
 assert.ok(pre('gh pr create --title t --body "Closes #1"').includes('open it as a draft'));
 assert.ok(pre('gh pr create -b "Closes #1" --title t'));
 assert.strictEqual(pre('gh pr create --draft --title t --body "Closes #1"'), '');
-assert.strictEqual(pre('gh pr create --title t --body "## sheepstack\nverify: https://a/1" --base main'), '');
+assert.strictEqual(pre('gh pr create --title t --body "## sheepstack\nverify: https://github.com/o/r/pull/1#issuecomment-9" --base main'), '');
 assert.ok(pre("gh api repos/o/r/pulls -f title='t' -f head=b -f base=main -f body='x'"));
 assert.strictEqual(pre("gh api repos/o/r/pulls -f title='t' -f head=b -f base=main -F draft=true -f body='x'"), '');
 assert.strictEqual(pre('gh pr create -F ' + tmp('rg-body.md', 'Closes #1\n' + ok) + ' --title t'), '');
