@@ -1,7 +1,4 @@
-// Checks a PR's verify evidence without loading the page: each "verify:" comment has inline
-// images (or a "no-evidence: <why>" line), and each image is a link GitHub serves to the repo's
-// signed-in viewers whose file exists at its commit. The ship guard runs it before a PR goes ready.
-// Usage: node evidence.js <PR url>   (prints the problems and exits 1, or prints "evidence: ok")
+// Checks verify evidence via the API: a cloud session can't load the signed-in page. Usage: node evidence.js <PR url>
 const { execFileSync } = require('child_process');
 
 const IMG = /!\[[^\]]*\]\(\s*<?([^\s)>]+)|<img\b[^>]*?\bsrc=["']?([^"'\s>]+)/gi;
@@ -9,7 +6,7 @@ const COMMENT = /^https:\/\/github\.com\/([^/\s]+\/[^/\s]+)\/(?:pull|issues)\/\d
 const RAW = /^https:\/\/github\.com\/([^/]+\/[^/]+)\/raw\/([^/]+)\/([^?#]+)/;
 const reason = /\bno-evidence:[ \t]*[^\s)]/i;
 
-// What's wrong with one image link (the link itself is named by the caller), or null. dir(repo, sha, folder) lists that folder's file names.
+// What's wrong with one image link, or null; dir(repo, sha, folder) lists file names.
 function badLink(url, dir) {
   if (/^https:\/\/github\.com\/user-attachments\//.test(url)) return null; // gh --attach upload
   if (/^https:\/\/raw\.githubusercontent\.com\//.test(url))
@@ -22,8 +19,7 @@ function badLink(url, dir) {
   return names.includes(decodeURIComponent(m[3].slice(at + 1))) ? null : `not in ${m[1]} at ${m[2]}.`;
 }
 
-// Problems with the evidence behind each "verify: <comment link>" line of the body's
-// "## sheepstack" section, joined into one reason, or null. api(route, jq) returns parsed JSON.
+// One reason listing the evidence problems behind the body's verify lines, or null; api(route, jq) returns JSON.
 function evidenceGap(body, api) {
   const sec = /^## sheepstack[ \t]*$([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(body || '');
   const lines = sec ? [...sec[1].matchAll(/^[ \t]*verify:[ \t]*(\S+)(.*)$/gmi)] : [];
