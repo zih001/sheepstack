@@ -15,20 +15,21 @@ function badLink(url, dir) {
   if (!m) return 'not an --attach upload or https://github.com/<owner>/<repo>/raw/<sha>/<path>, so nothing shows it renders for the owner.';
   if (!/^[0-9a-f]{7,40}$/.test(m[2])) return 'pin it to a commit sha; a branch link breaks once the files are removed.';
   const at = m[3].lastIndexOf('/'); // the folder stays URL-encoded for the route; listed names are plain
-  const names = dir(m[1], m[2], m[3].slice(0, at));
+  const names = dir(m[1], m[2], at < 0 ? '' : m[3].slice(0, at));
   return names.includes(decodeURIComponent(m[3].slice(at + 1))) ? null : `not in ${m[1]} at ${m[2]}.`;
 }
 
 // One reason listing the evidence problems behind the body's verify lines, or null; api(route, jq) returns JSON.
 function evidenceGap(body, api) {
-  const sec = /^## sheepstack[ \t]*$([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(body || '');
+  // Also a heading right after an inline body's opening quote (gh pr edit --body "## sheepstack...).
+  const sec = /(?:^|(?:--body|-b|body=)[ \t=]*\$?["']?)## sheepstack[ \t]*$([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(body || '');
   const lines = sec ? [...sec[1].matchAll(/^[ \t]*verify:[ \t]*(\S+)(.*)$/gmi)] : [];
   const listed = new Map();
   const dir = (repo, sha, folder) => {
     const key = `${repo}@${sha}:${folder}`;
     if (!listed.has(key)) {
       // One call per folder: a 404 (no such folder at that commit) lists nothing.
-      try { listed.set(key, api(`repos/${repo}/contents/${folder}?ref=${sha}`, '[.[].name]')); }
+      try { listed.set(key, api(`repos/${repo}/contents${folder && '/' + folder}?ref=${sha}`, '[.[].name]')); }
       catch (e) { if (!/404/.test(e.message)) throw e; listed.set(key, []); }
     }
     return listed.get(key);

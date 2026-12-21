@@ -93,7 +93,7 @@ assert.strictEqual(pre('gh api -X PATCH repos/o/r/pulls/5 --input ' + tmp('rg-ti
 assert.ok(pre('gh pr create --title t --body "Closes #1"').includes('open it as a draft'));
 assert.ok(pre('gh pr create -b "Closes #1" --title t'));
 assert.strictEqual(pre('gh pr create --draft --title t --body "Closes #1"'), '');
-assert.strictEqual(pre('gh pr create --title t --body "## sheepstack\nverify: https://a/1" --base main'), '');
+assert.strictEqual(pre('gh pr create --title t --body "## sheepstack\nverify: https://github.com/o/r/pull/1#issuecomment-9" --base main'), '');
 assert.ok(pre("gh api repos/o/r/pulls -f title='t' -f head=b -f base=main -f body='x'"));
 assert.strictEqual(pre("gh api repos/o/r/pulls -f title='t' -f head=b -f base=main -F draft=true -f body='x'"), '');
 assert.strictEqual(pre('gh pr create -F ' + tmp('rg-body.md', 'Closes #1\n' + ok) + ' --title t'), '');

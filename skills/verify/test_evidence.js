@@ -7,7 +7,7 @@ const body = (line = 'verify: https://github.com/o/r/pull/7#issuecomment-42 (pas
 // A fake GitHub: one comment, and the files each evidence folder holds at SHA.
 const api = (comment, files = { 'evidence/7': ['before.png', 'after.png'] }) => (route) => {
   if (route === 'repos/o/r/issues/comments/42') { if (comment === null) throw new Error('HTTP 404'); return { body: comment }; }
-  const m = /^repos\/o\/r\/contents\/(.+)\?ref=([0-9a-f]+)$/.exec(route);
+  const m = /^repos\/o\/r\/contents\/?(.*)\?ref=([0-9a-f]+)$/.exec(route);
   if (m && SHA.startsWith(m[2]) && files[m[1]]) return files[m[1]];
   throw new Error('HTTP 404: Not Found');
 };
@@ -33,6 +33,9 @@ assert.match(evidenceGap(body(), api(`![a](${raw('a.png')})`, {})), /a\.png.*not
 assert.match(evidenceGap(body(), api('![a](https://github.com/o/r/raw/my-branch/evidence/7/before.png)')), /commit sha/, 'branch ref breaks once removed');
 assert.match(evidenceGap(body(), api('![before](./before.png)')), /\.\/before\.png/, 'relative path never uploaded');
 assert.match(evidenceGap(body(), api('![a](https://example.com/a.png)')), /example\.com/, 'other host');
+
+assert.strictEqual(evidenceGap(body(), api('![a](https://github.com/o/r/raw/80d7d19/shot.png)', { '': ['shot.png'] })), null, 'file at the repo root');
+assert.match(evidenceGap('gh pr edit 7 --body "## sheepstack\nverify: https://github.com/o/r/pull/7#issuecomment-42"', api('words')), /no inline images/, 'inline body');
 
 // What the verify line points at.
 assert.strictEqual(evidenceGap(body('verify: skipped: docs only'), () => assert.fail('no lookup')), null);
