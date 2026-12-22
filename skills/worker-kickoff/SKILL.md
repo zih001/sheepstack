@@ -24,7 +24,7 @@ Model: <tier, model, effort from dispatch>
 Budget: <path to sheepstack's skills/budget/SKILL.md>. Its limits win over any pack's.
 
 - Work in your own worktree (or the clone `dispatch` gave you), and open or join the batch PR with `ship-pr` (`/sheepstack:ship-pr`, Codex `$sheepstack:ship-pr`). Its body says "Closes <issue link>".
-- Before each push, run the repo's fast checks (lint, its ratchets and scanners, as its `AGENTS.md` lists them) on what you changed. A clean review doesn't replace them.
+- Push once per change, not per commit: each push starts CI and cancels the run before it. First commit, then have one T3 subagent (`dispatch`'s table) run all the repo's fast checks (lint, its ratchets and scanners, as its `AGENTS.md` lists them) on the diff, each once, and return only what failed. If you can't start one, run them yourself with output capped. A clean review doesn't replace them.
 - Keep status in the PR body. When done, leave one comment on the issue that links the PR.
 - Merge only a small fix, under `ship-pr`'s rule. The owner merges everything else.
 - App-specific scripts, facts and configs go in the app repo (its `AGENTS.md`, its verify folder), never in sheepstack.
