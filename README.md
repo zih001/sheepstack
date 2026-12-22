@@ -47,6 +47,7 @@ Claude Code: `/sheepstack:<skill>`. Codex: `$sheepstack:<skill>`. Agents also pi
 | When | Skill |
 |---|---|
 | Writing or sharpening a ticket or spec | `ticket` |
+| Deciding what to build next, or big work keeps waiting behind follow-ups | `build-order` |
 | Assigning a ticket or picking a model | `dispatch` |
 | Handing a ticket to an agent, or starting one yourself | `worker-kickoff` |
 | Building a feature or planned change | `feature` (chains `deep-plan`, `ui-design`, `verify`, `review`) |
