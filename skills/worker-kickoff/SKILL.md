@@ -19,12 +19,13 @@ Write the kickoff in this order, and keep it under 25 lines:
 Read <path>/worker.md before anything else.
 
 Goal: <one sentence, from the issue>
-Issue: <link>. Done when: <the issue's `Done when` list, verbatim>. Check: <its `Check` line>
+Issue: <link, one per ticket in a group>. Done when: <the issue's `Done when` list, verbatim>. Check: <its `Check` line>
 Model: <tier, model, effort from dispatch>
 Budget: <path to sheepstack's skills/budget/SKILL.md>. Its limits win over any pack's.
 
-- Work in your own worktree (or the clone `dispatch` gave you), and open or join the batch PR with `ship-pr` (`/sheepstack:ship-pr`, Codex `$sheepstack:ship-pr`). Its body says "Closes <issue link>".
+- Work in your own worktree (or the clone `dispatch` gave you), and open or join the batch PR with `ship-pr` (`/sheepstack:ship-pr`, Codex `$sheepstack:ship-pr`). Its body says "Closes <issue link>" for each ticket.
 - Push once per change, not per commit: each push starts CI and cancels the run before it. First commit, then have one T3 subagent (`dispatch`'s table) run all the repo's fast checks (lint, its ratchets and scanners, as its `AGENTS.md` lists them) on the diff, each once, and return only what failed. If you can't start one, run them yourself with output capped. A clean review doesn't replace them.
+- Anything wrong outside the ticket: `follow-ups` steps 1 and 2 say whether to fix it here or list it (`/sheepstack:follow-ups`, Codex `$sheepstack:follow-ups`). File no issue for it.
 - Keep status in the PR body. When done, leave one comment on the issue that links the PR.
 - Merge only a small fix, under `ship-pr`'s rule. The owner merges everything else.
 - App-specific scripts, facts and configs go in the app repo (its `AGENTS.md`, its verify folder), never in sheepstack.
