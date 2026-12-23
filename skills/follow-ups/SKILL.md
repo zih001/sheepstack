@@ -24,6 +24,6 @@ A small fix shouldn't need a session of its own, to judge it or to build it. The
 
    Finds the owner picked from a playtest are never dropped.
 5. **One ticket per area.** What stays joins an open ticket for the same area that nobody has started. Otherwise finds in one area share a new `ticket`, up to four, each with its own `Done when` line.
-6. **Build small tickets together.** Two to four ready tickets of size S go to one worker as one PR when they share a tier and an area, or are marked "either order", and none waits on another PR. Name each group with its main files. The worker regroups when it sees a clash. If one ticket gets stuck, it ships the others and hands that one back.
+6. **Build small tickets together.** Two to four ready tickets of size S go to one worker as one PR when they have the same build tier, share an area or are marked "either order", and none waits on another PR. Name each group with its main files. The worker regroups when it sees a clash. If one ticket gets stuck, it ships the others and hands that one back.
 
 Lead: reply with one line per find: fixed, dropped and why, or its ticket, then the groups.
