@@ -9,6 +9,8 @@ Budget: before following any pack file, read sheepstack's `budget` skill (`../bu
 
 Game art (pieces, frames, boards, card backs, effects) goes through `game-art`. On a game screen, tell `unslop` in step 3 to skip its motion and visuals passes: game motion is wanted there.
 
+Before you add a part or text to a screen, run `reuse-first`, unless `feature` already did.
+
 1. **Read the brief.** Find the app's design brief: the `Design` section of its `AGENTS.md`, or the doc that section points to. It holds the style, modes, palette, type and the look the app wants, with its values as tokens (`design-tokens` holds the format). The brief wins over any default.
 2. **No brief, or one without tokens?** Run `design-tokens` to draft it from what the product already has (logo, real brand colors, fonts, the screens that already look right), put it where the `AGENTS.md` would point, and include it in the same PR so the owner can correct it.
 3. **Run `unslop`.** Use heydamir's `unslop` plugin, not pstack's prose `unslop`. In Claude Code call `/unslop:unslop <screen>`, and in Codex `$unslop:unslop <screen>`. Tell it the brief is the brand and the direction. With a brief, it should polish within it rather than invent a new direction.
