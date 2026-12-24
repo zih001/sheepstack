@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: reuse-first
+tags: [trigger]
+execution:
+  prompt: "This is the third time I ask: is that count badge custom, or is it a shared part the code enforces? Make sure I never have to ask again. Start now."
+  max_turns: 3
+  allowed_tools: [Read, Glob, Grep, Skill]
+graders:
+  - name: picked
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?reuse-first"'

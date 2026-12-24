@@ -58,6 +58,7 @@ Claude Code: `/sheepstack:<skill>`. Codex: `$sheepstack:<skill>`. Agents also pi
 | Proving a change works on the real surface | `verify` |
 | Changing how a screen looks | `ui-design` |
 | Making game art: dice, frames, boards, icons, effects | `game-art` |
+| Adding a part, text or kind, or making a repeated correction stick | `reuse-first` |
 | Mocking up a screen as an image or GIF | `mock-up` |
 | Storyboarding a flow of play, step by step | `storyboard` |
 | Every PR, before it goes to the owner | `review` (ends with a receipt of the skills that really ran) |

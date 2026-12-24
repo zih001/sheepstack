@@ -9,13 +9,15 @@ Budget: before following any pack file, read sheepstack's `budget` skill (`../bu
 
 1. Run ponytail's `ponytail-review` skill on the diff: `/ponytail:ponytail-review` in Claude Code, `$ponytail:ponytail-review` in Codex.
 2. Get the changed files (`gh api --paginate 'repos/{owner}/{repo}/pulls/<n>/files?per_page=100' --jq '.[].filename'`, or `git diff --name-only <base>...HEAD`). Check them against the risky paths that `pre-sign` uses: the `Risky paths` section of the project's `AGENTS.md`, or its default.
-3. If any file matches, add one line at the end: "Touches <paths>. Worth a thermos pass (`/thermos:thermos` in Claude Code, `$thermos:thermos` in Codex) if you want one." Don't run thermos unless the owner typed `/sheepstack:review` or asked for thermos: then that is the request, so open its `SKILL.md` with `pack-lookup` and follow it.
+3. On a match, end with: "Touches <paths>. Worth a thermos pass (`/thermos:thermos` in Claude Code, `$thermos:thermos` in Codex) if you want one." Don't run thermos unless the owner typed `/sheepstack:review` or asked for thermos: then open its `SKILL.md` with `pack-lookup` and follow it.
 
-4. **Neutrality scan (warn only).** If the repo's `AGENTS.md` says it must stay project-neutral (sheepstack does), read the added lines of the diff (`git diff <base>...HEAD -U0 | grep '^+'`) and list any that name a product, an app repo, an app path or port, or a ticket number. Report them as warnings, with `file:line`. Don't block.
+4. **Neutrality scan (warn only).** If the repo's `AGENTS.md` says it must stay project-neutral (sheepstack does), read the added lines of the diff (`git diff <base>...HEAD -U0 | grep '^+'`) and list any that name a product, an app repo, an app path or port, or a ticket number. Give `file:line`.
 
-5. **Prose (once per PR).** If the diff touches agent-facing prose (`**/SKILL.md`, `AGENTS.md`, `CLAUDE.md`, `.cursor/rules/**`, `**/playbooks/*.md`, or a spec doc that the project's `AGENTS.md` or `CLAUDE.md` links to) or adds code comments, run sheepstack's `trim-prose` (`/sheepstack:trim-prose`, Codex `$sheepstack:trim-prose`) on those files in report mode, and list its findings with ponytail-review's. Skip it on cross-vendor retries.
+5. **Prose (once per PR).** If the diff touches agent-facing prose (`**/SKILL.md`, `AGENTS.md`, `CLAUDE.md`, `.cursor/rules/**`, `**/playbooks/*.md`, or a spec doc that the project's `AGENTS.md` or `CLAUDE.md` links to) or adds code comments, run sheepstack's `trim-prose` (`/sheepstack:trim-prose`, Codex `$sheepstack:trim-prose`) on those files in report mode, and add its findings to step 1's. Skip it on cross-vendor retries.
 
-5a. **Look (once per PR).** If the diff changes how a screen looks (styles, components, templates, images), run `ui-design` step 3 on each changed screen and list its findings with ponytail-review's.
+5a. **Look (once per PR).** If the diff changes how a screen looks (styles, components, templates, images), run `ui-design` step 3 on each changed screen and add its findings to step 1's.
+
+   **Reuse.** If the diff adds anything `reuse-first` covers, check it against the PR's `reuse-first` table. A one-off, or a new entry nothing enforces, is a must-fix.
 
 5b. **Did it follow?** Run `follow-check`. Put its receipt at the end of your reply.
 
