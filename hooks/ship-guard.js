@@ -108,7 +108,7 @@ function mergeGap(input) {
 }
 
 // `T2 | the check | the mistake that decided the tier`, one per line in the skill's arguments.
-const PICK = /^[\s|*-]*(T[1-3])[\s*]*\|\s*[^|\s][^|]*\|\s*\w/gm;
+const PICK = /^[ \t|*-]*(T[1-3])[ \t*]*\|[ \t]*[^|\s][^|\n]*\|[ \t]*\w/gm;
 
 function checkGap(input) {
   const models = ['T1', 'T2', 'T3'].map((t) => [t, tierModel(input, t)]).filter(([, m]) => m);

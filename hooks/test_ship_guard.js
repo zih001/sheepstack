@@ -288,6 +288,7 @@ assert.ok(onModel(cell('T2'), { ...helper(pick('T2')), agent_type: 'fork' }).inc
 for (const args of [undefined, '', 'PR 5', 'T2', 'T2 | the count drops', 'T2 | the count drops | ', 'T0 | a | b', 'use T2 | a | b'])
   assert.ok(onModel(cell('T2'), helper(args)).includes('found none'), 'no tier with a reason: ' + args);
 assert.ok(onModel(cell('T2'), helper(pick('T2') + '\n- T3 | b | c')).includes('found T2, T3'), 'one subagent per tier');
+assert.ok(onModel(cell('T3'), helper('T3 | a\nT2 | b | c')).includes('T2 checks run on'), 'a line with no reason never borrows the next one\'s');
 assert.strictEqual(onModel(cell('T2'), helper('- **T2** | a | b\n| T2 | c | d |')), '', 'a list or table line');
 for (const [tier, step] of [['T1', helper(pick('T1'))], ['T2', helper(pick('T2'))], ['T3', helper(pick('T3'))], ['T3', bash('gh pr merge 5 --squash')]]) {
   assert.strictEqual(onModel(cell(tier), step), '');

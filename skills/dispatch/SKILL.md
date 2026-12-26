@@ -25,6 +25,8 @@ description: "Use when the lead assigns a ticket or picks a model for any agent.
 
 8. **A Codex or Gemini pick.** Run `codex-worker` or `gemini-worker`: the picked model only edits in a plain clone; your T3 subagents run the checks, and you ship what it leaves.
 
+Reply with one line per ticket: ticket, tier, vendor and model, effort, harness, and the reason for any change from the ticket.
+
 ## A tier for each check
 
 Before `verify`, the session shipping the change lists what it must prove, from the `Done when` and the real diff, and picks a tier for each check. No tier is the default, and the ticket's size doesn't pick one. Ask:
@@ -33,5 +35,3 @@ Before `verify`, the session shipping the change lists what it must prove, from 
 - What catches a miss next, and what does it cost?
 
 Pick the cheapest of T1 to T3 you'd trust with that exact mistake. T3 is reliable when it runs or measures; by eye it misses subtle shapes and fails good screens. Write a line per check, `T2 | <check> | <the mistake that decided it>`, and start one fresh subagent per tier.
-
-Reply with one line per ticket: ticket, tier, vendor and model, effort, harness, and the reason for any change from the ticket.
