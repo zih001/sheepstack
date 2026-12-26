@@ -261,7 +261,7 @@ assert.ok(pre('gh issue create --title t --body "Planned with: ship-pr"', isid).
 delete process.env.PLUGIN_DATA;
 fs.unlinkSync(g.logFile(isid));
 
-// verify runs in a T2 subagent and merges on T3, both read live from the tier table.
+// verify runs in a subagent on the tier its check lines name, merges on T3, both read live from the tier table.
 const onModel = (model, over, cwd = os.tmpdir()) => {
   let out = '';
   const write = process.stdout.write;
@@ -272,19 +272,24 @@ const onModel = (model, over, cwd = os.tmpdir()) => {
 };
 const table = fs.readFileSync(path.join(__dirname, '..', 'skills', 'dispatch', 'SKILL.md'), 'utf8');
 const cell = (tier) => new RegExp('^\\s*\\| ' + tier + ' \\|.*?`(claude-[^`]+)`', 'm').exec(table)[1];
-const verify = { tool_name: 'Skill', tool_input: { skill: 'sheepstack:verify' } };
-const helper = { ...verify, agent_id: 'a1', agent_type: 'general-purpose' };
+const verify = (args) => ({ tool_name: 'Skill', tool_input: { skill: 'sheepstack:verify', args } });
+const helper = (args) => ({ ...verify(args), agent_id: 'a1', agent_type: 'general-purpose' });
+const pick = (tier) => `PR 5, base main\n${tier} | the count drops | reads a stale count as fresh`;
 const bash = (command) => ({ tool_name: 'Bash', tool_input: { command } });
 delete process.env.CLAUDE_PROJECT_DIR;
 stubPr({ body: 'Closes #1\n' + ok, draft: false });
 for (const tier of ['T0', 'T1', 'T2']) {
-  assert.ok(onModel(cell(tier), verify).includes('T2 subagent'), tier + ' lead');
+  assert.ok(onModel(cell(tier), verify(pick('T2'))).includes('fresh subagents'), tier + ' lead');
   for (const c of ['gh pr merge 5 --squash', 'gh api -X PUT repos/o/r/pulls/5/merge', 'gh api -X PUT repos/o/r/pulls/5/ccr/auto_merge']) assert.ok(onModel(cell(tier), bash(c)).includes('T3 subagent'), tier + ' ' + c);
 }
 assert.ok(onModel(cell('T1'), { tool_name: 'mcp__github__merge_pull_request', tool_input: pr5 }).includes('T3 subagent'));
-for (const tier of ['T0', 'T1', 'T3']) assert.ok(onModel(cell(tier), helper).includes('T2 subagent'), tier + ' helper');
-assert.ok(onModel(cell('T2'), { ...helper, agent_type: 'fork' }).includes('not a fork'), "a fork carries the lead's context");
-for (const [tier, step] of [['T2', helper], ['T3', bash('gh pr merge 5 --squash')]]) {
+for (const tier of ['T0', 'T1', 'T3']) assert.ok(onModel(cell(tier), helper(pick('T2'))).includes('T2 checks run on'), tier + ' helper');
+assert.ok(onModel(cell('T2'), { ...helper(pick('T2')), agent_type: 'fork' }).includes('not forks'), "a fork carries the lead's context");
+for (const args of [undefined, '', 'PR 5', 'T2', 'T2 | the count drops', 'T2 | the count drops | ', 'T0 | a | b', 'use T2 | a | b'])
+  assert.ok(onModel(cell('T2'), helper(args)).includes('found none'), 'no tier with a reason: ' + args);
+assert.ok(onModel(cell('T2'), helper(pick('T2') + '\n- T3 | b | c')).includes('found T2, T3'), 'one subagent per tier');
+assert.strictEqual(onModel(cell('T2'), helper('- **T2** | a | b\n| T2 | c | d |')), '', 'a list or table line');
+for (const [tier, step] of [['T1', helper(pick('T1'))], ['T2', helper(pick('T2'))], ['T3', helper(pick('T3'))], ['T3', bash('gh pr merge 5 --squash')]]) {
   assert.strictEqual(onModel(cell(tier), step), '');
   assert.strictEqual(onModel(cell(tier) + '-20261201', step), '', 'a dated id');
   assert.strictEqual(onModel('us.anthropic.' + cell(tier) + '-v1:0', step), '', 'a cloud provider id');
@@ -294,10 +299,10 @@ assert.strictEqual(onModel(cell('T1'), bash('gh pr ready 5')), '', 'the lead may
 for (const skill of ['sheepstack:review', 'verify-app']) assert.strictEqual(onModel(cell('T1'), { tool_name: 'Skill', tool_input: { skill } }), '', skill);
 const proj = fs.mkdtempSync(path.join(os.tmpdir(), 'sg-'));
 fs.writeFileSync(path.join(proj, 'AGENTS.md'), '| T2 | `x` | `claude-zed-9` · low |\n');
-assert.ok(onModel(cell('T2'), helper, proj).includes('model "zed"'), "the project's table wins");
-assert.strictEqual(onModel('claude-zed-9', helper, proj), '');
+assert.ok(onModel(cell('T2'), helper(pick('T2')), proj).includes('model "zed"'), "the project's table wins");
+assert.strictEqual(onModel('claude-zed-9', helper(pick('T2')), proj), '');
 fs.rmSync(proj, { recursive: true });
 process.env.PLUGIN_DATA = 'x';
-assert.strictEqual(onModel(cell('T1'), verify), '', 'Codex');
+assert.strictEqual(onModel(cell('T1'), verify()), '', 'Codex');
 delete process.env.PLUGIN_DATA;
 console.log('test_ship_guard: ok');
