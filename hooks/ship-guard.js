@@ -3,8 +3,7 @@
 // Bash call, refuses a PR that is or goes ready without its verify lines or their evidence, a "no-test:"
 // line without its "no-test review:" link, a "Skills used:" or "Planned with:" line
 // naming a skill this session never ran, and a "Planned with:" ticket without its
-// Model and Check lines. In Claude Code it also refuses `verify` and a merge on any
-// model but the tier table's T3 one, so they run in a cheap subagent. It sees Bash calls
+// Model and Check lines. It sees Bash calls
 // (gh api graphql included) and GitHub MCP PR and issue tools; the web UI passes unchecked.
 const fs = require('fs');
 const os = require('os');
@@ -90,8 +89,7 @@ function verifyGap(body) {
 // What blocks a PR from going ready: its verify lines, then the evidence they link.
 const shipGap = (body) => verifyGap(body) || evidenceGap(body, module.exports.ghApi);
 
-// Why this session may not run `step` itself: checks and merges belong to a T3 subagent, whose
-// model comes from the tier table (the project's AGENTS.md wins over dispatch's). null when it may.
+// Checks and merges fill the lead's context, so refuse them on any model but the tier table's T3 one.
 function tierGap(input, step) {
   if (process.env.PLUGIN_DATA || !input.model) return null; // Codex and older Claude Code name no model
   for (const f of [path.join(process.env.CLAUDE_PROJECT_DIR || input.cwd || '.', 'AGENTS.md'), path.join(__dirname, '..', 'skills', 'dispatch', 'SKILL.md')]) {

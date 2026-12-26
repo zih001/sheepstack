@@ -16,6 +16,6 @@ GitHub holds all of it: the blocked-by link is the order and the draft PR is the
 
 **Pick up.**
 1. List the open draft PRs with a `## Resume` section: `gh api 'repos/{owner}/{repo}/pulls?state=open&per_page=100' --jq '.[] | select(.draft and ((.body // "") | test("(?m)^## Resume"))) | .number'`.
-2. A PR is free when each ticket it closes has no open blocker: `gh api repos/{owner}/{repo}/issues/<ticket> --jq .issue_dependencies_summary.blocked_by` is 0. Start a fresh worker on its branch.
-3. The worker reads the note, then deletes it from the PR body before any other work. That is its claim: with the note gone, nobody else starts the ticket.
-4. It carries on with pstack's `playbooks/session-pickup.md` (in the `poteto-mode` folder; `pack-lookup` finds it). If its session can push only its own branch, it merges the parked branch into that, opens its own PR and closes the old one.
+2. A PR is free when each ticket it closes has no open blocker: `gh api repos/{owner}/{repo}/issues/<ticket> --jq .issue_dependencies_summary.blocked_by` is 0.
+3. Claim it before starting anyone: read the PR body again, and if the note is still there, delete it from the body and paste it into the kickoff. If it's gone, someone else has the ticket: skip it. Then start one fresh worker on the branch, and put the note back if the worker can't start. The gap between that read and the delete is seconds, so if two leads dispatch in one repo, let only one of them pick up.
+4. The worker carries on with pstack's `playbooks/session-pickup.md` (in the `poteto-mode` folder; `pack-lookup` finds it). If its session can push only its own branch, it merges the parked branch into that, opens its own PR and closes the old one.
