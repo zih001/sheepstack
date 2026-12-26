@@ -24,7 +24,7 @@ Model: <tier, model, effort from dispatch>
 Budget: <path to sheepstack's skills/budget/SKILL.md>. Its limits win over any pack's.
 
 - Work in your own worktree (or the clone `dispatch` gave you), and open or join the batch PR with `ship-pr` (`/sheepstack:ship-pr`, Codex `$sheepstack:ship-pr`). Its body says "Closes <issue link>" for each ticket.
-- Push once per change, not per commit: each push starts CI. After a review, collect every fix before you push. Before each push, commit, then have a T3 subagent (`dispatch`'s table; `verify`'s, if it is running) run all the repo's fast checks (the ones its `AGENTS.md` names, else the tests of the files you touched) on the diff, each once, and return only what failed. A clean review is no substitute.
+- Push once per change, not per commit: each push starts CI. After a review, collect every fix before you push. Before each push, commit, then have a T3 subagent (`dispatch`'s table) run all the repo's fast checks (the ones its `AGENTS.md` names, else the tests of the files you touched) on the diff, each once, and return only what failed. A clean review is no substitute.
 - Anything wrong outside the ticket: `follow-ups` steps 1 and 2 say whether to fix it here or list it (`/sheepstack:follow-ups`, Codex `$sheepstack:follow-ups`). File no issue for it.
 - Keep status in the PR body. If the ticket must wait for another, follow `pause`. When done, leave one comment on the issue that links the PR.
 - Merge only a small fix, under `ship-pr`'s rule. The owner merges everything else.

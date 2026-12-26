@@ -89,19 +89,19 @@ function verifyGap(body) {
 // What blocks a PR from going ready: its verify lines, then the evidence they link.
 const shipGap = (body) => verifyGap(body) || evidenceGap(body, module.exports.ghApi);
 
-// Checks and merges fill the lead's context, so refuse them on any model but the tier table's T3 one.
+// Checks and merges fill the lead's context, so refuse them outside a subagent on the step's tier, read from the tier table.
 function tierGap(input, step) {
   if (process.env.PLUGIN_DATA || !input.model) return null; // Codex and older Claude Code name no model
   for (const f of [path.join(process.env.CLAUDE_PROJECT_DIR || input.cwd || '.', 'AGENTS.md'), path.join(__dirname, '..', 'skills', 'dispatch', 'SKILL.md')]) {
     let row;
-    try { row = /^\s*\|\s*T3\s*\|.*?`(claude-([a-z]+)[^`]*)`/m.exec(fs.readFileSync(f, 'utf8')); } catch { continue; }
-    if (row) return String(input.model).includes(row[1]) ? null
-      : `${step.what} runs in a T3 subagent, not on ${input.model}. Start one fresh subagent (not a fork) with model "${row[2]}" to ${step.how}`;
+    try { row = new RegExp(String.raw`^\s*\|\s*${step.tier}\s*\|.*?\`(claude-([a-z]+)[^\`]*)\``, 'm').exec(fs.readFileSync(f, 'utf8')); } catch { continue; }
+    if (row) return String(input.model).includes(row[1]) && (!step.helper || (input.agent_id && input.agent_type !== 'fork')) ? null
+      : `${step.what} runs in a ${step.tier} subagent, not here on ${input.model}. Start one fresh subagent (not a fork) with model "${row[2]}" to ${step.how}`;
   }
   return null;
 }
-const VERIFY = { what: 'verify', how: 'invoke sheepstack\'s verify skill. Give it the PR, the base, what to drive and which checks to run. It edits nothing and returns only failures, unexpected differences and links.' };
-const MERGE = { what: 'a merge', how: 'run sheepstack\'s merge skill. Give it the PR number, the reviewed commit, the squash title and the message file.' };
+const VERIFY = { tier: 'T2', helper: true, what: 'verify', how: 'invoke sheepstack\'s verify skill. Give it the PR, the base, what to drive and which checks to run. It edits nothing and returns only failures, unexpected differences and links.' };
+const MERGE = { tier: 'T3', what: 'a merge', how: 'run sheepstack\'s merge skill. Give it the PR number, the reviewed commit, the squash title and the message file.' };
 
 // Read with REST (cloud sessions refuse GraphQL).
 const ghApi = (route, jq, cwd) => JSON.parse(execFileSync('gh', ['api', route, '--jq', jq],

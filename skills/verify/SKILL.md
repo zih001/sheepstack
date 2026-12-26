@@ -7,7 +7,7 @@ description: "Use after a change is built and before review, to prove it works o
 
 Budget: before following any pack file, read sheepstack's `budget` skill (`../budget/SKILL.md` from this skill). Its limits win over the pack's.
 
-**A T3 subagent runs this** (`dispatch`'s table), so its steps stay out of the lead's context; in Claude Code the ship guard hook refuses the skill on any other tier. The lead starts one fresh subagent with the PR, the base, what to drive and which checks to run. The subagent edits nothing in the diff. It returns the report below, plus only what failed, each difference the ticket doesn't explain, and links: never full logs or passing results. The lead judges those differences and makes every edit, step 2's draft and step 4's fixes included, reading this file by path.
+**A T2 subagent runs this** (`dispatch`'s table; judging a screen is too much for T3), so its steps stay out of the lead's context. In Claude Code the ship guard hook refuses the skill anywhere else, a T2 lead included. The lead starts one fresh subagent with the PR, the base, what to drive and which checks to run. The subagent edits nothing in the diff. It returns the report below, plus only what failed, each difference the ticket doesn't explain, and links: never full logs or passing results. The lead judges those differences and makes every edit, step 2's draft and step 4's fixes included, reading this file by path.
 
 The app repo holds the facts, each in one place: `verify/manifest.md`, the short page read first (verify skill path, surfaces, test accounts and their env vars), and the app's verify skill, which pstack owns and audits (launch, drive, clean up, the feature map, each feature's gotchas and flaky spots).
 
