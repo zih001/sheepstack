@@ -145,7 +145,8 @@ assert.strictEqual(mcp('update_pull_request', { ...pr5, draft: false }), '');
 assert.strictEqual(mcp('merge_pull_request', pr5), '');
 assert.ok(mcp('update_pull_request', { ...pr5, body: 'Skills used: verify' }, 'mcp-' + process.pid).includes('never invoked'));
 const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, 'claude-hooks.json'), 'utf8')).hooks;
-const matcher = new RegExp('^(?:' + cfg.PreToolUse[0].matcher + ')$');
+assert.strictEqual(cfg.PreToolUse[0].matcher, 'Skill');
+const matcher = new RegExp('^(?:' + cfg.PreToolUse[1].matcher + ')$');
 for (const t of ['create_pull_request', 'update_pull_request', 'merge_pull_request', 'issue_write']) assert.ok(matcher.test('mcp__github__' + t), t);
 assert.ok(!matcher.test('mcp__github__get_pull_request') && !matcher.test('mcp__github__issue_read'));
 const shared = JSON.parse(fs.readFileSync(path.join(__dirname, 'hooks.json'), 'utf8')).hooks;
@@ -259,4 +260,41 @@ assert.strictEqual(pre(`gh issue edit $n --body "${planned('ship-pr')}"`, isid),
 assert.ok(pre('gh issue create --title t --body "Planned with: ship-pr"', isid).includes('no "Model:", "Check:"'));
 delete process.env.PLUGIN_DATA;
 fs.unlinkSync(g.logFile(isid));
+
+// verify and merges run on the tier table's T3 model, read live from the table.
+const onModel = (model, over, cwd = os.tmpdir()) => {
+  let out = '';
+  const write = process.stdout.write;
+  process.stdout.write = (s) => ((out += s), true);
+  try { g.main(JSON.stringify({ hook_event_name: 'PreToolUse', session_id: 'none', cwd, model, ...over })); }
+  finally { process.stdout.write = write; }
+  return out && JSON.parse(out).hookSpecificOutput.permissionDecisionReason;
+};
+const table = fs.readFileSync(path.join(__dirname, '..', 'skills', 'dispatch', 'SKILL.md'), 'utf8');
+const cell = (tier) => new RegExp('^\\s*\\| ' + tier + ' \\|.*?`(claude-[^`]+)`', 'm').exec(table)[1];
+const verify = { tool_name: 'Skill', tool_input: { skill: 'sheepstack:verify' } };
+const bash = (command) => ({ tool_name: 'Bash', tool_input: { command } });
+delete process.env.CLAUDE_PROJECT_DIR;
+stubPr({ body: 'Closes #1\n' + ok, draft: false });
+for (const tier of ['T0', 'T1', 'T2']) {
+  assert.ok(onModel(cell(tier), verify).includes('T3 subagent'), tier + ' verify');
+  for (const c of ['gh pr merge 5 --squash', 'gh api -X PUT repos/o/r/pulls/5/merge', 'gh api -X PUT repos/o/r/pulls/5/ccr/auto_merge']) assert.ok(onModel(cell(tier), bash(c)).includes('T3 subagent'), tier + ' ' + c);
+}
+assert.ok(onModel(cell('T1'), { tool_name: 'mcp__github__merge_pull_request', tool_input: pr5 }).includes('T3 subagent'));
+for (const step of [verify, bash('gh pr merge 5 --squash')]) {
+  assert.strictEqual(onModel(cell('T3'), step), '');
+  assert.strictEqual(onModel(cell('T3') + '-20261201', step), '', 'a dated id');
+  assert.strictEqual(onModel('us.anthropic.' + cell('T3') + '-v1:0', step), '', 'a cloud provider id');
+  assert.strictEqual(onModel(undefined, step), '', 'no model named');
+}
+assert.strictEqual(onModel(cell('T1'), bash('gh pr ready 5')), '', 'the lead may hand off');
+for (const skill of ['sheepstack:review', 'verify-app']) assert.strictEqual(onModel(cell('T1'), { tool_name: 'Skill', tool_input: { skill } }), '', skill);
+const proj = fs.mkdtempSync(path.join(os.tmpdir(), 'sg-'));
+fs.writeFileSync(path.join(proj, 'AGENTS.md'), '| T3 | `x` | `claude-zed-9` · low |\n');
+assert.ok(onModel(cell('T3'), verify, proj).includes('model "zed"'), "the project's table wins");
+assert.strictEqual(onModel('claude-zed-9', verify, proj), '');
+fs.rmSync(proj, { recursive: true });
+process.env.PLUGIN_DATA = 'x';
+assert.strictEqual(onModel(cell('T1'), verify), '', 'Codex');
+delete process.env.PLUGIN_DATA;
 console.log('test_ship_guard: ok');

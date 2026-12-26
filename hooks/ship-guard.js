@@ -3,7 +3,8 @@
 // Bash call, refuses a PR that is or goes ready without its verify lines or their evidence, a "no-test:"
 // line without its "no-test review:" link, a "Skills used:" or "Planned with:" line
 // naming a skill this session never ran, and a "Planned with:" ticket without its
-// Model and Check lines. It sees Bash calls
+// Model and Check lines. In Claude Code it also refuses `verify` and a merge on any
+// model but the tier table's T3 one, so they run in a cheap subagent. It sees Bash calls
 // (gh api graphql included) and GitHub MCP PR and issue tools; the web UI passes unchecked.
 const fs = require('fs');
 const os = require('os');
@@ -88,6 +89,21 @@ function verifyGap(body) {
 
 // What blocks a PR from going ready: its verify lines, then the evidence they link.
 const shipGap = (body) => verifyGap(body) || evidenceGap(body, module.exports.ghApi);
+
+// Why this session may not run `step` itself: checks and merges belong to a T3 subagent, whose
+// model comes from the tier table (the project's AGENTS.md wins over dispatch's). null when it may.
+function tierGap(input, step) {
+  if (process.env.PLUGIN_DATA || !input.model) return null; // Codex and older Claude Code name no model
+  for (const f of [path.join(process.env.CLAUDE_PROJECT_DIR || input.cwd || '.', 'AGENTS.md'), path.join(__dirname, '..', 'skills', 'dispatch', 'SKILL.md')]) {
+    let row;
+    try { row = /^\s*\|\s*T3\s*\|.*?`(claude-([a-z]+)[^`]*)`/m.exec(fs.readFileSync(f, 'utf8')); } catch { continue; }
+    if (row) return String(input.model).includes(row[1]) ? null
+      : `${step.what} runs in a T3 subagent, not on ${input.model}. Start one fresh subagent (not a fork) with model "${row[2]}" to ${step.how}`;
+  }
+  return null;
+}
+const VERIFY = { what: 'verify', how: 'invoke sheepstack\'s verify skill. Give it the PR, the base, what to drive and which checks to run. It edits nothing and returns only failures, unexpected differences and links.' };
+const MERGE = { what: 'a merge', how: 'run sheepstack\'s merge skill. Give it the PR number, the reviewed commit, the squash title and the message file.' };
 
 // Read with REST (cloud sessions refuse GraphQL).
 const ghApi = (route, jq, cwd) => JSON.parse(execFileSync('gh', ['api', route, '--jq', jq],
@@ -214,7 +230,8 @@ function check(input) {
   const t = target(bare);
   if (t) {
     if (!t.n) return 'name the PR number, so the ship guard can read its body.';
-    try { return shipGap(module.exports.ghPr(t.repo, t.n, cwd).body); } catch (e) { return lookupFailed(t.n, e); }
+    const merge = /\bgh\s+pr\s+merge\b|\/pulls\/\d+\/(merge|ccr\/auto_merge)\b/.test(bare);
+    try { return shipGap(module.exports.ghPr(t.repo, t.n, cwd).body) || (merge && tierGap(input, MERGE)); } catch (e) { return lookupFailed(t.n, e); }
   }
   const createApi = /repos\/[^\s'"]+\/pulls['"]?(\s|$)/.test(bare) && /\btitle=|\s--input[\s=]/.test(bare);
   const create = /\bgh\s+pr\s+create\b/.test(bare) || createApi;
@@ -248,7 +265,7 @@ function mcpCheck(input, verb) {
   if (verb === 'create') return vet(input, a.body || '', a.draft !== true, null, null);
   let old;
   try { old = module.exports.ghPr(repo, n, input.cwd); } catch (e) { return lookupFailed(n, e); }
-  if (verb === 'merge') return shipGap(old.body);
+  if (verb === 'merge') return shipGap(old.body) || tierGap(input, MERGE);
   return vet(input, 'body' in a ? a.body || '' : old.body, a.draft === true ? false : a.draft === false || !old.draft, old, n);
 }
 
@@ -311,7 +328,7 @@ function main(raw) {
   }
   if (event !== 'PreToolUse') return;
   const mcp = MCP.exec(input.tool_name || '');
-  const reason = !mcp ? check(input) : mcp[2] ? mcpIssue(input) : mcpCheck(input, mcp[1]);
+  const reason = input.tool_name === 'Skill' ? /^(sheepstack:)?verify$/.test((input.tool_input || {}).skill) && tierGap(input, VERIFY) : !mcp ? check(input) : mcp[2] ? mcpIssue(input) : mcpCheck(input, mcp[1]);
   if (reason) process.stdout.write(JSON.stringify({ hookSpecificOutput: {
     hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: 'sheepstack ship guard: ' + reason } }));
 }

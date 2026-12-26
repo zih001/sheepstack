@@ -63,6 +63,7 @@ Claude Code: `/sheepstack:<skill>`. Codex: `$sheepstack:<skill>`. Agents also pi
 | Storyboarding a flow of play, step by step | `storyboard` |
 | Every PR, before it goes to the owner | `review` (ends with a receipt of the skills that really ran) |
 | Starting a worktree, joining a batch PR, merging a small fix | `ship-pr` |
+| Pausing a ticket that waits on another, or restarting paused work | `pause` |
 | Cleaning up merged worktrees and branches | `prune` |
 | Before signing or tagging a release | `pre-sign` |
 | Reading or writing a GitHub Projects board | `board` |
@@ -91,7 +92,7 @@ pstack, egm and thermos skills are slash-only, so an agent can't call them as to
 
 A good corgi nips at heels. sheepstack is opinionated, so know these before you adopt it:
 
-- **Ship guard.** A hook that refuses to mark a PR ready or merge it without a `verify:` line per ticket, and refuses `Skills used:` claims the session never ran. PRs open as drafts. See [hooks/README.md](hooks/README.md).
+- **Ship guard.** A hook that refuses to mark a PR ready or merge it without a `verify:` line per ticket, refuses `Skills used:` claims the session never ran, and keeps checks and merges on the cheap T3 tier. PRs open as drafts. See [hooks/README.md](hooks/README.md).
 - **Independent review.** Small fixes merge themselves only after a reviewer who didn't write them has read them: another vendor (Claude, Codex or Gemini) when one runs here, else a fresh model on the same vendor.
 - **Model table.** `dispatch` holds the only list of model names, tiers and effort levels.
 
