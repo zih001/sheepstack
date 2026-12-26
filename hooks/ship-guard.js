@@ -108,7 +108,7 @@ function mergeGap(input) {
 }
 
 // `T2 | the check | the mistake that decided the tier`, one per line in the skill's arguments.
-const PICK = /^[ \t|*-]*(T[1-3])[ \t*]*\|[ \t]*[^|\s][^|\n]*\|[ \t]*\w/gm;
+const PICK = /^[ \t|*-]*(T[1-3])[ \t*]*\|[ \t]*[^|\s][^|]*\|[ \t]*\w/;
 
 function checkGap(input) {
   const models = ['T1', 'T2', 'T3'].map((t) => [t, tierModel(input, t)]).filter(([, m]) => m);
@@ -116,8 +116,9 @@ function checkGap(input) {
   if (!input.agent_id || input.agent_type === 'fork') return 'verify runs in fresh subagents (not forks), on a tier you pick for each check, not in your own context. ' +
     'Pick by "A tier for each check" in sheepstack\'s dispatch skill, then start one subagent per tier, with model ' + models.map(([t, m]) => `"${m.name}" for ${t}`).join(', ') + '. ' +
     'Tell each to invoke sheepstack\'s verify skill with its own `T<n> | check | mistake` lines as the arguments, and give it the PR, the base and what to drive. It edits nothing and returns only failures, unexpected differences and links.';
-  const tiers = new Set([...String((input.tool_input || {}).args || '').matchAll(PICK)].map((p) => p[1]));
-  if (tiers.size !== 1) return `verify needs your check lines as its arguments, all on one tier (found ${[...tiers].join(', ') || 'none'}), each as \`T<n> | check | the mistake that decided the tier\`. ` +
+  const lines = String((input.tool_input || {}).args || '').match(/^[ \t|*-]*T\d[ \t*]*\|.*/gm) || [];
+  const tiers = new Set(lines.map((l) => (PICK.exec(l) || [])[1] || 'an incomplete line'));
+  if (tiers.size !== 1 || tiers.has('an incomplete line')) return `verify needs your check lines as its arguments, all on one tier (found ${[...tiers].join(', ') || 'none'}), each as \`T<n> | check | the mistake that decided the tier\`. ` +
     'If you were given none, stop and ask for them; don\'t pick your own.';
   const [tier] = tiers;
   const m = tierModel(input, tier);
