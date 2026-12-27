@@ -9,7 +9,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { evidenceGap } = require('../skills/verify/evidence.js');
+const { evidenceGap, tickets: closes } = require('../skills/verify/evidence.js');
 
 // shortcut: one tiny file per session, never pruned; prune here if it ever matters.
 const LOG_DIR = path.join(process.env.CLAUDE_PLUGIN_DATA || os.tmpdir(), 'sheepstack-skill-log');
@@ -72,10 +72,7 @@ function lineGap(body) {
 function verifyGap(body) {
   const sec = new RegExp(START + String.raw`## sheepstack[ \t]*$([\s\S]*?)(?=^## |(?![\s\S]))`, 'm').exec(body || '');
   const lines = sec ? (sec[1].match(/^[ \t]*verify:[ \t]*(https:\/\/\S|skipped:[ \t]*\S)/gmi) || []).length : 0;
-  // Every keyword GitHub closes on, one ticket per repo and number ("o/r#5" and its URL are the same).
-  const refs = (body || '').match(/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+(?:\S*#\d+|https:\/\/github\.com\/\S+\/issues\/\d+)/gi) || [];
-  const key = (s) => { const u = /github\.com\/([^/\s]+\/[^/\s]+)\/issues\/(\d+)$/.exec(s); return u ? `${u[1]}#${u[2]}` : s.replace(/^\S+\s+/, ''); };
-  const tickets = Math.max(1, new Set(refs.map((s) => key(s).toLowerCase())).size);
+  const tickets = Math.max(1, closes(body).length);
   if (lines < tickets) return `the PR body's "## sheepstack" section has ${lines} verify line(s) for ${tickets} ticket(s). ` +
     'Run sheepstack verify and add one line per ticket: "verify: <link to its PR comment>" or "verify: skipped: <reason>" (ship-pr step 5).';
   // A skipped test is judged by a reviewer who isn't the author before the PR ships. Not lineRe:

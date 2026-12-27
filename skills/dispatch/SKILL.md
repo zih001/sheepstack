@@ -29,7 +29,7 @@ Reply with one line per ticket: ticket, tier, vendor and model, effort, harness,
 
 ## A tier for each check
 
-Before `verify`, the session shipping the change lists what it must prove, from the `Done when` and the real diff, and picks a tier for each check. No tier is the default, and the ticket's size doesn't pick one. Ask:
+Before `verify`, the session shipping the change lists what it must prove, from the `Done when`, any approved picture and the real diff, and picks a tier for each check. No tier is the default, and the ticket's size doesn't pick one. Ask:
 - What decides pass or fail: a result to run, count or compare, or an eye? Measure a look where you can.
 - What wrong result would look right to a weaker model, or right look wrong?
 - What catches a miss next, and what does it cost?

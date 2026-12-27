@@ -12,7 +12,7 @@ A mock-up is one HTML page built from two things the app already has: its design
 3. **A moment is a few steps.** A still is step 0. A moment, such as a card landing and fading, is 3 to 6 steps, each a still. Move things with `transform` and `opacity` only, as the game will.
 4. **Check.** `uv run <this skill's folder>/mockup.py check <page>`. It lists every raw colour and stray image. Fix each one. No `uv`: make a venv in `scratch/`, `pip install Pillow` into it, and run the same script with that venv's `python`.
 5. **Shoot.** `uv run <this skill's folder>/mockup.py shot <page> scratch/shots <steps> <WxH>` at the app's real viewport. It writes one PNG per step in light and in dark. The art style follows the mode; when the bundle's styles have other names, add the style as a last argument. Open every PNG and look. For a GIF: `mockup.py gif <out.gif> <frames in order>`.
-6. **Show.** Attach the PNGs and the GIF by the evidence route in `verify` step 3. Keep each under 10 MB. Never commit them or the page. A GIF is for review only: the game itself keeps flat images.
+6. **Show.** Attach the PNGs and the GIF by the evidence route in `verify` step 3. Keep each under 10 MB. Show the crowded case too (a full row, a long name), or say it isn't designed. Never commit them or the page. A GIF is for review only: the game itself keeps flat images.
 
 Frame capture gives stepped motion. If the owner needs smooth motion, say so and stop: a renderer is its own `feature`.
 
