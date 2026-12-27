@@ -47,6 +47,7 @@ function evidenceGap(body, api) {
   };
   const out = [];
   let home, beside = 0; // the PR's repo, its side-by-side shots or reasons
+  const read = new Set(); // comments counted: a batch may link one comment from every verify line
   const bad = new Map(); // problem -> the links that have it
   for (const [, link, rest] of lines) {
     beside += count(BESIDE, rest);
@@ -58,7 +59,8 @@ function evidenceGap(body, api) {
     catch (e) { out.push(`couldn't read ${link} (${String(e.message).split('\n')[0]}).`); continue; }
     const shown = (text || '').replace(/^ {0,3}(```|~~~)[\s\S]*?^ {0,3}\1|`[^`\n]*`/gm, ''); // code never renders an image
     home = c[1];
-    beside += count(BESIDE, shown);
+    if (!read.has(c[2])) beside += count(BESIDE, shown);
+    read.add(c[2]);
     const urls = [...new Set([...shown.matchAll(IMG)].map((m) => m[1] || m[2]))];
     if (!urls.length) {
       if (!reason.test(text) && !reason.test(rest)) out.push(`${link} has no inline images. A change a user sees needs its shots in that comment ` +

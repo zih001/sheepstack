@@ -85,6 +85,9 @@ shot.body += '\n![side-by-side, panel open](https://github.com/user-attachments/
 assert.strictEqual(pre('gh pr merge 64'), '');
 ticket.body += '\n- [ ] Looks like https://github.com/o/r/raw/abc1234/q.png at 844x390, open';
 assert.ok(pre('gh pr merge 64').includes('shows 1 side by side'), 'each picture needs its own');
+stubPr({ body: 'Closes #1, closes #2\n' + ok + ok.replace('## sheepstack\n', ''), draft: false });
+assert.ok(pre('gh pr merge 64').includes('shows 1 side by side'), 'one comment linked twice counts once');
+stubPr({ body: 'Closes #1\n' + ok, draft: false });
 shot.body = '![after](https://github.com/user-attachments/assets/1)\nno-evidence: server only. The guard takes `no-side-by-side: <why>`.';
 assert.ok(pre('gh pr merge 64').includes('shows 0 side by side'), 'a quoted reason, or one for another ticket');
 shot.body = '![after](https://github.com/user-attachments/assets/1)\nno-side-by-side: the picture host is down\nno-side-by-side: same';
