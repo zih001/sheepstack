@@ -337,7 +337,6 @@ fs.rmSync(proj, { recursive: true });
 process.env.PLUGIN_DATA = 'x';
 assert.strictEqual(onModel(cell('T1'), verify()), '', 'Codex');
 delete process.env.PLUGIN_DATA;
-// The off switch stops every refusal and keeps the skill log.
 process.env.SHEEPSTACK_GUARD = 'off';
 stubPr({ body: 'no verify line', draft: false });
 for (const step of [verify(), bash('gh pr merge 5 --squash'), bash('gh pr ready 5')]) assert.strictEqual(onModel(cell('T1'), step), '', 'off');
