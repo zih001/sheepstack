@@ -77,6 +77,18 @@ shot.body = '![a](https://raw.githubusercontent.com/o/r/abc1234/e/a.png)';
 assert.ok(pre('gh pr merge 64').includes('raw.githubusercontent.com'));
 assert.strictEqual(pre('gh pr create --draft --title t --body "Closes #1\n' + ok + '"'), '', 'a draft is not checked yet');
 shot.body = '![after](https://github.com/user-attachments/assets/1)';
+// A ticket with an approved picture needs a side-by-side shot; any other ticket doesn't.
+const ticket = { body: 'Done when:\n- [ ] Looks like [the panel](https://github.com/o/r/raw/abc1234/p.png) at 390x844, open' };
+g.ghApi = (route) => (/\/issues\/\d+$/.test(route) ? ticket : shot);
+assert.ok(pre('gh pr ready 64').includes('0 of 1 side by side'));
+shot.body += '\n![side-by-side, panel open](https://github.com/user-attachments/assets/2)';
+assert.strictEqual(pre('gh pr merge 64'), '');
+shot.body = '![after](https://github.com/user-attachments/assets/1)\nno-evidence: the picture host is down';
+assert.strictEqual(pre('gh pr merge 64'), '', 'a stated reason passes');
+shot.body = '![after](https://github.com/user-attachments/assets/1)';
+ticket.body = 'The board looks like a mess: https://github.com/o/r/issues/2';
+assert.strictEqual(pre('gh pr merge 64'), '', 'prose is not a picture line');
+g.ghApi = () => shot;
 assert.ok(pre('gh api graphql -F query=@' + tmp('rg-m.graphql', 'mutation { mergePullRequest(input: {}) { clientMutationId } }')).includes('gh pr ready/merge'));
 g.ghPr = (repo, n) => (n === '6' ? { body: 'Closes #1\n## sheepstack\n', draft: false } : { body: 'Closes #1\n' + ok, draft: false });
 assert.ok(pre('gh pr ready 5 && gh pr merge 6 --squash').includes('one issue or PR write'), 'one PR write per call');
