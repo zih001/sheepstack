@@ -14,7 +14,7 @@ The issue body is the spec, and other skills read its lines by name. Read these 
 1. **Look first.** Search open issues for the same goal (`gh issue list --search "<words>" --state open`, or `gh api` search). If one exists, sharpen that body.
 2. **Write the body:**
    ```
-   Part of #<epic>, if it belongs under one.
+   Part of #<parent>, if it belongs under one.
 
    Goal: <one sentence: who gets what>
    Done when:
