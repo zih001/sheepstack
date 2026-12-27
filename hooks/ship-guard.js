@@ -86,21 +86,21 @@ function verifyGap(body) {
 // What blocks a PR from going ready: its verify lines, then the evidence they link.
 const shipGap = (body) => verifyGap(body) || evidenceGap(body, module.exports.ghApi);
 
-// A tier's Claude model, { id, name }: checks and merges run on it in subagents, to keep them out of the lead's context.
+// A tier's Claude model family: checks and merges run on it in subagents, to keep them out of the lead's context.
 function tierModel(input, tier) {
   if (process.env.PLUGIN_DATA || !/claude/i.test(input.model)) return null; // Codex and older Claude Code name no model
   for (const f of [path.join(process.env.CLAUDE_PROJECT_DIR || input.cwd || '.', 'AGENTS.md'), path.join(__dirname, '..', 'skills', 'dispatch', 'SKILL.md')]) {
     let row;
-    try { row = new RegExp(String.raw`^\s*\|\s*${tier}\s*\|.*?\`(claude-([a-z]+)[^\`]*)\``, 'm').exec(fs.readFileSync(f, 'utf8')); } catch { continue; }
-    if (row) return { id: row[1], name: row[2] };
+    try { row = new RegExp(String.raw`^\s*\|\s*${tier}\s*\|.*?\`claude-([a-z]+)[^\`]*\``, 'm').exec(fs.readFileSync(f, 'utf8')); } catch { continue; }
+    if (row) return row[1];
   }
   return null;
 }
-const runs = (input, m) => input.model.toLowerCase().includes(m.name);
+const runs = (input, family) => input.model.toLowerCase().includes(family);
 
 function mergeGap(input) {
   const m = tierModel(input, 'T3');
-  return !m || runs(input, m) ? null : `a merge runs in a T3 subagent, not here on ${input.model}. Start one fresh subagent (not a fork) with model "${m.name}" to ` +
+  return !m || runs(input, m) ? null : `a merge runs in a T3 subagent, not here on ${input.model}. Start one fresh subagent (not a fork) with model "${m}" to ` +
     "run sheepstack's merge skill. Give it the PR number, the reviewed commit, the squash title and the message file.";
 }
 
@@ -111,7 +111,7 @@ function checkGap(input) {
   const models = ['T1', 'T2', 'T3'].map((t) => [t, tierModel(input, t)]).filter(([, m]) => m);
   if (!models.length) return null;
   if (!input.agent_id || input.agent_type === 'fork') return 'verify runs in fresh subagents (not forks), on a tier you pick for each check, not in your own context. ' +
-    'Pick by "A tier for each check" in sheepstack\'s dispatch skill, then start one subagent per tier, with model ' + models.map(([t, m]) => `"${m.name}" for ${t}`).join(', ') + '. ' +
+    'Pick by "A tier for each check" in sheepstack\'s dispatch skill, then start one subagent per tier, with model ' + models.map(([t, m]) => `"${m}" for ${t}`).join(', ') + '. ' +
     'Tell each to invoke sheepstack\'s verify skill with its own `T<n> | check | mistake` lines as the arguments, and give it the PR, the base and what to drive. It edits nothing and returns only failures, unexpected differences and links.';
   const lines = String((input.tool_input || {}).args || '').match(/^[ \t|*-]*T\d[ \t*]*\|.*/gm) || [];
   const tiers = new Set(lines.map((l) => (PICK.exec(l) || [])[1] || 'an incomplete line'));
@@ -119,7 +119,7 @@ function checkGap(input) {
     'If you were given none, stop and ask for them; don\'t pick your own.';
   const [tier] = tiers;
   const m = tierModel(input, tier);
-  return !m || runs(input, m) ? null : `${tier} checks run on model "${m.name}", not on ${input.model}. Stop and say so, so they get a subagent on that model.`;
+  return !m || runs(input, m) ? null : `${tier} checks run on model "${m}", not on ${input.model}. Stop and say so, so they get a subagent on that model.`;
 }
 
 // Read with REST (cloud sessions refuse GraphQL).
