@@ -1,4 +1,4 @@
-// Self-test: node hooks/test_edit_only.js
+// Self-test: node skills/budget/test_edit_only.js
 const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
