@@ -22,7 +22,7 @@ function badLink(url, dir) {
   return names.includes(decodeURIComponent(m[3].slice(at + 1))) ? null : `not in ${m[1]} at ${m[2]}.`;
 }
 
-// Every ticket the body closes, on every keyword GitHub takes: "o/r#5" (its URL is the same one), or "#5" for the PR's own repo.
+// Tickets the body closes, by any keyword GitHub takes: "o/r#5" (or its URL), or "#5" for the PR's own repo.
 function tickets(body) {
   const refs = (body || '').match(/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+(?:\S*#\d+|https:\/\/github\.com\/\S+\/issues\/\d+)/gi) || [];
   const key = (s) => { const u = /github\.com\/([^/\s]+\/[^/\s]+)\/issues\/(\d+)$/.exec(s); return u ? `${u[1]}#${u[2]}` : s.replace(/^\S+\s+/, ''); };
