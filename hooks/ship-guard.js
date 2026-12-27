@@ -97,7 +97,7 @@ function tierModel(input, tier) {
   }
   return null;
 }
-// The family (haiku, sonnet, opus), so an older or newer version of the tier's model passes.
+// The family in the tier table, so an older or newer version of the tier's model passes.
 const runs = (input, m) => input.model.toLowerCase().includes(m.name);
 
 function mergeGap(input) {
