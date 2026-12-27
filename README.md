@@ -33,7 +33,7 @@ Claude Code: `/sheepstack:<skill>`. Codex: `$sheepstack:<skill>`. Agents also pi
 ```markdown
 ## Workflow skills (sheepstack)
 - Lead: `ticket` to write one; `dispatch` to assign it; `worker-kickoff` to brief the agent that takes it.
-- The coordinator leads and dispatches. The owner only makes decisions and merges big changes. Skill and design changes go to the owner one item at a time.
+- Owner, lead, planner and worker are roles, not separate chats: one session can hold several, but nobody reviews their own work. The lead dispatches. The owner only makes decisions and merges big changes. Skill and design changes go to the owner one item at a time.
 - Worker: start from your kickoff, then `feature` for a planned change or `bugfix` for a bug. They chain `deep-plan`, `ui-design`, `repro`, `verify` and `review` for you.
 - Release: `pre-sign` before signing or tagging.
 - Calls: Claude Code `/sheepstack:<skill>`, Codex `$sheepstack:<skill>`.
@@ -92,7 +92,7 @@ pstack, egm and thermos skills are slash-only, so an agent can't call them as to
 
 A good corgi nips at heels. sheepstack is opinionated, so know these before you adopt it:
 
-- **Ship guard.** A hook that refuses to mark a PR ready or merge it without a `verify:` line per ticket, refuses `Skills used:` claims the session never ran, keeps `verify` in subagents on a tier picked for each check, and keeps merges on T3. PRs open as drafts. See [hooks/README.md](hooks/README.md).
+- **Ship guard.** A hook that refuses to mark a PR ready or merge it without a `verify:` line per ticket, refuses `Skills used:` claims the session never ran, keeps `verify` in subagents on a tier picked for each check, and keeps merges on T3. PRs open as drafts. `SHEEPSTACK_GUARD=off` turns it off. See [hooks/README.md](hooks/README.md).
 - **Independent review.** Small fixes merge themselves only after a reviewer who didn't write them has read them: another vendor (Claude, Codex or Gemini) when one runs here, else a fresh model on the same vendor.
 - **Model table.** `dispatch` holds the only list of model names, tiers and effort levels.
 
@@ -122,7 +122,7 @@ Agents pad code with essays, assumptions and decisions nobody made. `actions/com
 
 1. Fork the repo. `setup.py` installs from your clone's `origin`, so a fork installs itself; put your fork in place of `zih001/sheepstack` in the install lines.
 2. Set `owner.name` in `.claude-plugin/marketplace.json` to yours.
-3. Make the opinions yours: edit the model table in `skills/dispatch/SKILL.md` and the limits in `skills/budget/SKILL.md`. To drop the ship guard, delete `hooks/` and the `hooks` lines in both `plugin.json` files; `review`'s skill receipt then has no log to read.
+3. Make the opinions yours: edit the model table in `skills/dispatch/SKILL.md` and the limits in `skills/budget/SKILL.md`. To turn the ship guard off, set `SHEEPSTACK_GUARD=off` ([hooks/README.md](hooks/README.md)). To remove it, delete `hooks/` and the `hooks` lines in both `plugin.json` files; `review`'s skill receipt then has no log to read.
 4. Bump `version` in `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json` on every skill change. Installed copies update only when it changes.
 5. Keep skills project-neutral, a page or less each. [AGENTS.md](AGENTS.md) has the rules and `python3 skills/skill-graph/graph.py` checks what a script can.
 

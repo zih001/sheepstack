@@ -1,4 +1,4 @@
-// Stops a worker the lead starts under `watch` once it passes a budget cap. See hooks/README.md.
+// Stops a worker the lead starts under `watch` once it passes a budget cap. See edit-only.md.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');

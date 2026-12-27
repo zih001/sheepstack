@@ -88,7 +88,8 @@ const shipGap = (body) => verifyGap(body) || evidenceGap(body, module.exports.gh
 
 // A tier's Claude model, { id, name }: checks and merges run on it in subagents, to keep them out of the lead's context.
 function tierModel(input, tier) {
-  if (process.env.PLUGIN_DATA || !input.model) return null; // Codex and older Claude Code name no model
+  // Codex and older Claude Code name no model, and the table can't place one that isn't Claude's.
+  if (process.env.PLUGIN_DATA || !/claude/i.test(input.model)) return null;
   for (const f of [path.join(process.env.CLAUDE_PROJECT_DIR || input.cwd || '.', 'AGENTS.md'), path.join(__dirname, '..', 'skills', 'dispatch', 'SKILL.md')]) {
     let row;
     try { row = new RegExp(String.raw`^\s*\|\s*${tier}\s*\|.*?\`(claude-([a-z]+)[^\`]*)\``, 'm').exec(fs.readFileSync(f, 'utf8')); } catch { continue; }
@@ -96,7 +97,8 @@ function tierModel(input, tier) {
   }
   return null;
 }
-const runs = (input, m) => String(input.model).includes(m.id);
+// The family (haiku, sonnet, opus), so an older or newer version of the tier's model passes.
+const runs = (input, m) => input.model.toLowerCase().includes(m.name);
 
 function mergeGap(input) {
   const m = tierModel(input, 'T3');
@@ -343,7 +345,8 @@ function main(raw) {
     const typed = /^\s*\/([\w-]+:[\w-]+)/.exec(input.prompt || '');
     return typed && log(input.session_id, base(typed[1]));
   }
-  if (event !== 'PreToolUse') return;
+  // Only the refusals stop: `follow-check`'s receipt still needs the log above.
+  if (event !== 'PreToolUse' || process.env.SHEEPSTACK_GUARD === 'off') return;
   const mcp = MCP.exec(input.tool_name || '');
   const reason = input.tool_name === 'Skill' ? /^(sheepstack:)?verify$/.test((input.tool_input || {}).skill) && checkGap(input) : !mcp ? check(input) : mcp[2] ? mcpIssue(input) : mcpCheck(input, mcp[1]);
   if (reason) process.stdout.write(JSON.stringify({ hookSpecificOutput: {
