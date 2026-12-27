@@ -24,7 +24,7 @@ The app repo holds the facts, each in one place: `verify/manifest.md`, the short
 
 5. **Send each failure one way.** No new model gets picked.
    - The ticket's own work is wrong or unfinished: the builder fixes it in this PR, and only the checks it touches run again.
-   - The plan is wrong, or the same check still fails after two fixes: stop. Write what failed in the ticket, set its `Plan:` line back to `run deep-plan` (a bug: back to `bugfix`'s root cause), take its ready mark off, and tell whoever dispatched it.
+   - The plan is wrong, or the same check still fails after two fixes: stop. Write what failed in the ticket, set its `Plan:` line back to `run deep-plan` (a bug: back to `bugfix`'s root cause), take its ready mark off, and tell whoever dispatched it. If nobody did, start that step yourself (a planner: `dispatch` step 6).
    - It's outside the ticket: `follow-ups`.
 
 Report pass, fail or inconclusive, with what you drove and where the evidence is. A wrong-surface or unrun check is inconclusive, never a pass, and so is a change a user sees with no inline image, or an approved picture with no side-by-side. Post the report as a PR comment (the evidence comment, or one with a `no-evidence: <why>` line) and put `verify: <its link>` in the PR body's `## sheepstack` section (one per ticket in a batch), adding the section if there is none. With nothing to drive (docs, a chore no surface shows), write `verify: skipped: <reason>` instead. Before the PR exists, `ship-pr` step 5 posts it.

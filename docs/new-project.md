@@ -1,6 +1,6 @@
 # Use sheepstack in a project
 
-When the owner says "load sheepstack and <app>", the coordinator or lead does this. Nothing is attached ahead of time.
+When the owner says "load sheepstack and <app>", the lead does this. Nothing is attached ahead of time.
 
 1. **Attach both repos** the owner named: sheepstack (`<owner>/sheepstack`, the owner's fork) and the app's repo. Save them to the project so every thread gets them.
 2. **Paste the skills block.** Put the "Workflow skills (sheepstack)" block from the README into the project's instructions.

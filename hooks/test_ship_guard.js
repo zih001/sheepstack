@@ -324,6 +324,8 @@ for (const [tier, step] of [['T1', helper(pick('T1'))], ['T2', helper(pick('T2')
   assert.strictEqual(onModel(cell(tier) + '-20261201', step), '', 'a dated id');
   assert.strictEqual(onModel('us.anthropic.' + cell(tier) + '-v1:0', step), '', 'a cloud provider id');
   assert.strictEqual(onModel(undefined, step), '', 'no model named');
+  assert.strictEqual(onModel(cell(tier).replace(/-\d.*/, '-1'), step), '', 'another version of the family');
+  assert.strictEqual(onModel('my-gateway-model', step), '', 'a model the table cannot place');
 }
 assert.strictEqual(onModel(cell('T1'), bash('gh pr ready 5')), '', 'the lead may hand off');
 for (const skill of ['sheepstack:review', 'verify-app']) assert.strictEqual(onModel(cell('T1'), { tool_name: 'Skill', tool_input: { skill } }), '', skill);
@@ -335,4 +337,12 @@ fs.rmSync(proj, { recursive: true });
 process.env.PLUGIN_DATA = 'x';
 assert.strictEqual(onModel(cell('T1'), verify()), '', 'Codex');
 delete process.env.PLUGIN_DATA;
+process.env.SHEEPSTACK_GUARD = 'off';
+stubPr({ body: 'no verify line', draft: false });
+for (const step of [verify(), bash('gh pr merge 5 --squash'), bash('gh pr ready 5')]) assert.strictEqual(onModel(cell('T1'), step), '', 'off');
+g.main(JSON.stringify({ hook_event_name: 'PostToolUse', session_id: 'off-1', tool_name: 'Skill', tool_input: { skill: 'sheepstack:review' } }));
+assert.ok(g.invoked('off-1').has('review'));
+fs.unlinkSync(g.logFile('off-1'));
+delete process.env.SHEEPSTACK_GUARD;
+assert.ok(onModel(cell('T1'), bash('gh pr ready 5')), 'on again');
 console.log('test_ship_guard: ok');
