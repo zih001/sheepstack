@@ -4,9 +4,10 @@ const { execFileSync } = require('child_process');
 const IMG = /!\[[^\]]*\]\(\s*<?([^\s)>]+)|<img\b[^>]*?\bsrc=["']?([^"'\s>]+)/gi;
 const COMMENT = /^https:\/\/github\.com\/([^/\s]+\/[^/\s]+)\/(?:pull|issues)\/\d+#issuecomment-(\d+)\b/;
 const RAW = /^https:\/\/github\.com\/([^/]+\/[^/]+)\/raw\/([^/]+)\/([^?#]+)/;
-// The ticket's line for an approved picture (`ticket` step 2), and the alt text of the shot beside it.
+// The ticket's line for an approved picture (`ticket` step 2), and the shot beside it, or why there is none.
 const PICTURE = /^[ \t]*(?:[-*][ \t]+)?(?:\[[ x]\][ \t]*)?\**Looks like\b.*https:\/\//gmi;
-const BESIDE = /!\[[^\]]*side-by-side[^\]]*\]\(/gi;
+const BESIDE = /!\[[^\]]*side-by-side[^\]]*\]\(|\bno-side-by-side:[ \t]*[^\s)]/gi;
+const count = (re, s) => (String(s).match(re) || []).length;
 const reason = /\bno-evidence:[ \t]*[^\s)]/i;
 
 // What's wrong with one image link, or null; dir(repo, sha, folder) lists file names.
@@ -45,9 +46,10 @@ function evidenceGap(body, api) {
     return listed.get(key);
   };
   const out = [];
-  let home, beside = 0, excused = false; // the PR's repo, its side-by-side shots, a no-evidence reason given
+  let home, beside = 0; // the PR's repo, its side-by-side shots or reasons
   const bad = new Map(); // problem -> the links that have it
   for (const [, link, rest] of lines) {
+    beside += count(BESIDE, rest);
     if (/^skipped:/i.test(link)) continue;
     const c = COMMENT.exec(link);
     if (!c) { out.push(`verify: ${link} isn't a link to a PR comment, so its evidence can't be checked.`); continue; }
@@ -56,8 +58,7 @@ function evidenceGap(body, api) {
     catch (e) { out.push(`couldn't read ${link} (${String(e.message).split('\n')[0]}).`); continue; }
     const shown = (text || '').replace(/^ {0,3}(```|~~~)[\s\S]*?^ {0,3}\1|`[^`\n]*`/gm, ''); // code never renders an image
     home = c[1];
-    beside += (shown.match(BESIDE) || []).length;
-    excused = excused || reason.test(shown) || reason.test(rest);
+    beside += count(BESIDE, shown);
     const urls = [...new Set([...shown.matchAll(IMG)].map((m) => m[1] || m[2]))];
     if (!urls.length) {
       if (!reason.test(text) && !reason.test(rest)) out.push(`${link} has no inline images. A change a user sees needs its shots in that comment ` +
@@ -70,16 +71,15 @@ function evidenceGap(body, api) {
       if (p) bad.set(p, [...(bad.get(p) || []), u]);
     }
   }
-  if (home && !excused) {
-    let pictures = 0;
-    for (const t of tickets(body)) {
-      const [repo, n] = t.split('#');
-      try { pictures += (String(api(`repos/${repo || home}/issues/${n}`, '{body}').body).match(PICTURE) || []).length; }
-      catch (e) { if (!/HTTP 40[34]/.test(e.message)) out.push(`couldn't read ticket ${t} (${String(e.message).split('\n')[0]}).`); }
-    }
-    if (beside < pictures) out.push(`the tickets have ${pictures} "Looks like" line(s), and the verify comment shows ${beside} side by side. ` +
-      'Add the built screen beside each approved picture as "![side-by-side](...)" (verify step 3), or a "no-evidence: <why>" line.');
+  let pictures = 0;
+  for (const t of tickets(body)) {
+    const [repo, n] = t.split('#');
+    if (!repo && !home) continue; // shortcut: "#5" with only skipped lines passes, take the PR's repo as an argument if misused
+    try { pictures += count(PICTURE, api(`repos/${repo || home}/issues/${n}`, '{body}').body); }
+    catch (e) { if (!/HTTP 40[34]/.test(e.message)) out.push(`couldn't read ticket ${t} (${String(e.message).split('\n')[0]}).`); }
   }
+  if (beside < pictures) out.push(`the tickets have ${pictures} "Looks like" line(s), and the verify comment shows ${beside} side by side. ` +
+    'Add the built screen beside each approved picture as "![side-by-side](...)" (verify step 3), or a "no-side-by-side: <why>" line for it.');
   for (const [p, us] of bad) out.push(`${us.slice(0, 2).join(', ')}${us.length > 2 ? ` and ${us.length - 2} more` : ''}: ${p}`);
   if (!out.length) return null;
   return 'verify evidence: ' + out.slice(0, 5).join(' ') + (out.length > 5 ? ` And ${out.length - 5} more.` : '');
