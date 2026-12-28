@@ -13,4 +13,4 @@ GraphQL points are shared by every session on the account, and listing a big boa
 4. **Status.** `gh project item-edit --id <card id> --project-id <board id> --field-id <Status id> --single-select-option-id <option id>`, all from steps 1 and 3.
 5. **Old cards** leave through the board's built-in Auto-archive items workflow (filter `is:closed updated:<@today-14d`, on the board's Workflows page; it also archives cards that already match). The API can't see or set it: if closed cards pile up, ask the owner once to turn it on.
 
-If this session can't write the board, ask for no token: send the exact commands to the owner's Remote Control session, or list them in your reply.
+If this session can't write the board, ask for no token: send the exact commands to a helper session on the owner's machine, started the way the project's instructions say, or list them in your reply.
