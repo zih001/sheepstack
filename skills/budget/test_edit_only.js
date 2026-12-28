@@ -55,5 +55,19 @@ try { execFileSync('node', [path.join(__dirname, 'edit-only.js'), 'watch', '--cl
 catch (err) { status = err.status; }
 assert.strictEqual(status, 124, 'late session log');
 
+// On Windows a multi-word, multi-line prompt reaches an .exe worker as one argument, and a .cmd shim gets it quoted: issue 49.
+const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'edit-only-bin-'));
+fs.writeFileSync(path.join(bin, 'agy.exe'), '');
+fs.writeFileSync(path.join(bin, 'codex.cmd'), '');
+const onWindows = (...worker) => JSON.parse(execFileSync('node', ['-e', `
+Object.defineProperty(process, 'platform', { value: 'win32' });
+require('child_process').spawn = (cmd, args, o) => { console.log(JSON.stringify({ args, shell: o.shell })); process.exit(0); };
+require(${JSON.stringify(path.join(__dirname, 'edit-only.js'))}).watch(['--', ...${JSON.stringify(worker)}]);`], { env: { ...process.env, PATH: bin + path.delimiter + process.env.PATH } }));
+assert.deepStrictEqual(onWindows('agy', '-p', 'two words\nline "two"'), { args: ['-p', 'two words\nline "two"'], shell: false });
+assert.deepStrictEqual(onWindows('codex', '-C', 'C:\\my repo', '-'), { args: ['-C', '"C:\\my repo"', '-'], shell: true });
+fs.rmSync(bin, { recursive: true });
+const echoed = execFileSync('node', [path.join(__dirname, 'edit-only.js'), 'watch', '--clone', clone, '--', 'node', '-e', 'console.log(JSON.stringify(process.argv.slice(1)))', 'two words\nline "two"']);
+assert.deepStrictEqual(JSON.parse(echoed), ['two words\nline "two"']);
+
 fs.rmSync(clone, { recursive: true });
 console.log('test_edit_only: ok');
