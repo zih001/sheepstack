@@ -33,15 +33,18 @@ while (alive(Number(fs.readFileSync(pidFile, 'utf8'))) && Date.now() < until) ex
 assert.ok(!alive(Number(fs.readFileSync(pidFile, 'utf8'))), 'grandchild stopped');
 
 // A signal to watch stops the worker too, and a clone with no scratch/ still gets the stop.
-const bare = fs.mkdtempSync(path.join(os.tmpdir(), 'edit-only-bare-'));
-const sig = require('child_process').spawn('node', [path.join(__dirname, 'edit-only.js'), 'watch', '--clone', bare, '--', 'node', '-e', tree.replace(pidFile, pidFile + '2')], { stdio: 'ignore' });
-execFileSync('sleep', ['1']);
-sig.kill('SIGINT');
-const until2 = Date.now() + 3000;
-while (alive(Number(fs.readFileSync(pidFile + '2', 'utf8'))) && Date.now() < until2) execFileSync('sleep', ['0.1']);
-assert.ok(!alive(Number(fs.readFileSync(pidFile + '2', 'utf8'))), 'signal stops the worker');
-assert.ok(fs.readFileSync(path.join(bare, 'scratch', 'worker-stopped'), 'utf8').includes('SIGINT'));
-fs.rmSync(bare, { recursive: true });
+// Not on Windows: sig.kill ends watch outright there, so it never sees the signal.
+if (process.platform !== 'win32') {
+  const bare = fs.mkdtempSync(path.join(os.tmpdir(), 'edit-only-bare-'));
+  const sig = require('child_process').spawn('node', [path.join(__dirname, 'edit-only.js'), 'watch', '--clone', bare, '--', 'node', '-e', tree.replace(pidFile, pidFile + '2')], { stdio: 'ignore' });
+  execFileSync('sleep', ['1']);
+  sig.kill('SIGINT');
+  const until2 = Date.now() + 3000;
+  while (alive(Number(fs.readFileSync(pidFile + '2', 'utf8'))) && Date.now() < until2) execFileSync('sleep', ['0.1']);
+  assert.ok(!alive(Number(fs.readFileSync(pidFile + '2', 'utf8'))), 'signal stops the worker');
+  assert.ok(fs.readFileSync(path.join(bare, 'scratch', 'worker-stopped'), 'utf8').includes('SIGINT'));
+  fs.rmSync(bare, { recursive: true });
+}
 
 // The Codex session log can appear after thread.started; watch keeps looking for it.
 const home = path.join(clone, 'codex-home');
@@ -54,6 +57,20 @@ let status = 0;
 try { execFileSync('node', [path.join(__dirname, 'edit-only.js'), 'watch', '--clone', clone, '--tokens', '1000', '--', 'node', '-e', late], { stdio: 'pipe', env: { ...process.env, CODEX_HOME: home } }); }
 catch (err) { status = err.status; }
 assert.strictEqual(status, 124, 'late session log');
+
+// Issue 49: on Windows an .exe worker gets a multi-line prompt as one argument, and a .cmd shim gets it quoted.
+const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'edit-only-bin-'));
+fs.writeFileSync(path.join(bin, 'agy.exe'), '');
+fs.writeFileSync(path.join(bin, 'codex.cmd'), '');
+const onWindows = (...worker) => JSON.parse(execFileSync('node', ['-e', `
+Object.defineProperty(process, 'platform', { value: 'win32' });
+require('child_process').spawn = (cmd, args, o) => { console.log(JSON.stringify({ args, shell: o.shell })); process.exit(0); };
+require(${JSON.stringify(path.join(__dirname, 'edit-only.js'))}).watch(['--', ...${JSON.stringify(worker)}]);`], { env: { ...process.env, PATH: bin + path.delimiter + process.env.PATH } }));
+assert.deepStrictEqual(onWindows('agy', '-p', 'two words\nline "two"'), { args: ['-p', 'two words\nline "two"'], shell: false });
+assert.deepStrictEqual(onWindows('codex', '-C', 'C:\\my repo', '-'), { args: ['-C', '"C:\\my repo"', '-'], shell: true });
+fs.rmSync(bin, { recursive: true });
+const echoed = execFileSync('node', [path.join(__dirname, 'edit-only.js'), 'watch', '--clone', clone, '--', 'node', '-e', 'console.log(JSON.stringify(process.argv.slice(1)))', 'two words\nline "two"']);
+assert.deepStrictEqual(JSON.parse(echoed), ['two words\nline "two"']);
 
 fs.rmSync(clone, { recursive: true });
 console.log('test_edit_only: ok');
