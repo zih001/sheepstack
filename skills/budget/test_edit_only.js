@@ -55,7 +55,7 @@ try { execFileSync('node', [path.join(__dirname, 'edit-only.js'), 'watch', '--cl
 catch (err) { status = err.status; }
 assert.strictEqual(status, 124, 'late session log');
 
-// On Windows a multi-word, multi-line prompt reaches an .exe worker as one argument, and a .cmd shim gets it quoted: issue 49.
+// Issue 49: on Windows an .exe worker gets a multi-line prompt as one argument, and a .cmd shim gets it quoted.
 const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'edit-only-bin-'));
 fs.writeFileSync(path.join(bin, 'agy.exe'), '');
 fs.writeFileSync(path.join(bin, 'codex.cmd'), '');

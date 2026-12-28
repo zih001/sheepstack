@@ -10,7 +10,10 @@ function watch(argv) {
   const opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 && i < cut ? argv[i + 1] : d; };
   const clone = path.resolve(opt('clone', '.'));
   const caps = { points: Number(opt('points', 20)), tokens: Number(opt('tokens', 5e6)), commands: Number(opt('commands', 60)) };
-  const child = spawn(argv[cut + 1], argv.slice(cut + 2), { stdio: ['inherit', 'pipe', 'inherit'], shell: process.platform === 'win32', detached: process.platform !== 'win32' });
+  const shell = process.platform === 'win32' && isShim(argv[cut + 1]);
+  // shortcut: cmd.exe cuts arguments at a newline; a shim worker needs its prompt on stdin, as codex-worker does.
+  const args = argv.slice(cut + 2).map((a) => (shell && /\s/.test(a) ? `"${a}"` : a));
+  const child = spawn(argv[cut + 1], args, { stdio: ['inherit', 'pipe', 'inherit'], shell, detached: process.platform !== 'win32' });
   const seen = { points: 0, tokens: 0, commands: 0 };
   let rollout = null;
   let thread = null;
@@ -73,6 +76,15 @@ function watch(argv) {
     if (over()) stop(`${over()} cap passed (${seen[over()]} > ${caps[over()]})`);
   }, 10000);
   child.on('exit', (code) => { clearInterval(timer); process.exit(stopped ? 124 : code == null ? 1 : code); });
+}
+
+// Windows runs an npm .cmd shim only through cmd.exe, which splits unquoted arguments; an .exe needs no shell.
+function isShim(cmd) {
+  for (const dir of (process.env.PATH || '').split(path.delimiter)) {
+    if (fs.existsSync(path.join(dir, cmd + '.exe'))) return false;
+    if (fs.existsSync(path.join(dir, cmd + '.cmd'))) return true;
+  }
+  return !/\.exe$/i.test(cmd);
 }
 
 // Codex writes each session to ~/.codex/sessions/YYYY/MM/DD/rollout-<time>-<id>.jsonl.
