@@ -33,7 +33,7 @@ Claude Code: `/sheepstack:<skill>`. Codex: `$sheepstack:<skill>`. Agents also pi
 ```markdown
 ## Workflow skills (sheepstack)
 - Lead: `ticket` to write one; `dispatch` to assign it; `worker-kickoff` to brief the agent that takes it.
-- Owner, lead, planner and worker are roles, not separate chats: one session can hold several, but nobody reviews their own work. The lead dispatches. The owner only makes decisions and merges big changes. Skill and design changes go to the owner one item at a time.
+- Owner, lead, planner and worker are roles, not separate chats: one session can hold several roles, but nobody reviews their own work. The lead dispatches. The owner makes decisions and reviews and merges PRs outside the project's `Merge rule`. Without one, only small fixes merge themselves. Skill and design changes go to the owner one item at a time.
 - Worker: start from your kickoff, then `feature` for a planned change or `bugfix` for a bug. They chain `deep-plan`, `ui-design`, `repro`, `verify` and `review` for you.
 - Release: `pre-sign` before signing or tagging.
 - Calls: Claude Code `/sheepstack:<skill>`, Codex `$sheepstack:<skill>`.
@@ -62,7 +62,7 @@ Claude Code: `/sheepstack:<skill>`. Codex: `$sheepstack:<skill>`. Agents also pi
 | Mocking up a screen as an image or GIF | `mock-up` |
 | Storyboarding a flow of play, step by step | `storyboard` |
 | Every PR, before it goes to the owner | `review` (ends with a receipt of the skills that really ran) |
-| Starting a worktree, joining a batch PR, merging a small fix | `ship-pr` |
+| Starting a worktree, joining a batch PR, merging a PR or handing it to the owner | `ship-pr` |
 | Pausing a ticket that waits on another, or restarting paused work | `pause` |
 | Cleaning up merged worktrees and branches | `prune` |
 | Before signing or tagging a release | `pre-sign` |
@@ -93,7 +93,7 @@ pstack, egm and thermos skills are slash-only, so an agent can't call them as to
 A good corgi nips at heels. sheepstack is opinionated, so know these before you adopt it:
 
 - **Ship guard.** A hook that refuses to mark a PR ready or merge it without a `verify:` line per ticket, refuses `Skills used:` claims the session never ran, keeps `verify` in subagents on a tier picked for each check, and keeps merges on T3. PRs open as drafts. `SHEEPSTACK_GUARD=off` turns it off. See [hooks/README.md](hooks/README.md).
-- **Independent review.** Small fixes merge themselves only after a reviewer who didn't write them has read them: another vendor (Claude, Codex or Gemini) when one runs here, else a fresh model on the same vendor.
+- **Independent review.** Every PR that merges itself needs passing verification, green CI with at least one check and a passing review from a vendor that neither built nor fixed it, all on the commit being merged.
 - **Model table.** `dispatch` holds the only list of model names, tiers and effort levels.
 
 ## Prove tests in CI
