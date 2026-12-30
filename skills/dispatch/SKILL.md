@@ -17,7 +17,7 @@ description: "Use when the lead assigns a ticket or picks a model for any agent.
    | T3 | `gpt-6-luna` · high | `claude-haiku-5-5` · high | none | subagents only |
 
    Update rows when models ship. Project `AGENTS.md` tier tables win.
-3. **Vendor.** Pick both vendors before anyone plans or specs the ticket. `ticket` records both on `Model:`. The named planner runs `deep-plan`. Honor owner picks. Otherwise plans and T1 builds go to Codex, T2 builds to Gemini. Gemini never plans.
+3. **Vendor.** The owner's pick wins: the one on the ticket, else the one the project's instructions set. With neither, plans and T1 builds go to Codex, T2 builds to Gemini. Gemini never plans. The tier's cell for that vendor is the model.
 
    A vendor is set up if signed in on any machine reachable directly or through a helper session. If that vendor can work there and the owner set no limit, start another worker. If the vendor isn't set up, its subscription ran out, `gemini-worker` found a location block or every machine with it is at its limit, use that tier's Claude cell immediately. If Claude is out too, use another eligible cell. Never use `none`, promote or borrow across tiers.
 
