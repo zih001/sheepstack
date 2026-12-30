@@ -10,7 +10,7 @@ from pathlib import Path
 
 # the guard writes to $CLAUDE_PLUGIN_DATA/sheepstack-skill-log, or the temp folder when that is unset
 DIRS = [Path(os.environ.get("CLAUDE_PLUGIN_DATA") or tempfile.gettempdir()) / "sheepstack-skill-log",
-        *Path.home().glob(".claude/plugins/data/*/sheepstack-skill-log")]
+        *Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude").glob("plugins/data/*/sheepstack-skill-log")]
 
 
 def newest():
