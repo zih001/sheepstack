@@ -93,7 +93,7 @@ pstack, egm and thermos skills are slash-only, so an agent can't call them as to
 A good corgi nips at heels. sheepstack is opinionated, so know these before you adopt it:
 
 - **Ship guard.** A hook that refuses to mark a PR ready or merge it without a `verify:` line per ticket, refuses `Skills used:` claims the session never ran, keeps `verify` in subagents on a tier picked for each check, and keeps merges on T3. PRs open as drafts. `SHEEPSTACK_GUARD=off` turns it off. See [hooks/README.md](hooks/README.md).
-- **Independent review.** Every PR that merges itself needs passing verification (skipped is fine for docs no agent follows), green CI with at least one check and a passing review from a vendor that neither built nor fixed it, all on the commit being merged.
+- **Independent review.** Every PR that merges itself needs proof that it works, green CI and a passing review from a vendor that neither built nor fixed it, all on the commit being merged (`merge` step 1).
 - **Model table.** `dispatch` holds the only list of model names, tiers and effort levels.
 
 ## Prove tests in CI
