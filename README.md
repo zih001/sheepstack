@@ -33,7 +33,7 @@ Claude Code: `/sheepstack:<skill>`. Codex: `$sheepstack:<skill>`. Agents also pi
 ```markdown
 ## Workflow skills (sheepstack)
 - Lead: `ticket` to write one; `dispatch` to assign it; `worker-kickoff` to brief the agent that takes it.
-- Owner, lead, planner and worker are roles, not separate chats: one session can hold several roles, but nobody reviews their own work. The lead dispatches. The owner makes decisions and reviews and merges PRs outside the project's `Merge rule`. Without one, only small fixes merge themselves. Skill and design changes go to the owner one item at a time.
+- Owner, lead, planner and worker are roles, not separate chats: one session can hold several roles, but nobody reviews their own work. The lead dispatches. The owner makes decisions, and reviews and merges every PR the project's `Merge rule` doesn't cover. Skill and design changes go to the owner one item at a time.
 - Worker: start from your kickoff, then `feature` for a planned change or `bugfix` for a bug. They chain `deep-plan`, `ui-design`, `repro`, `verify` and `review` for you.
 - Release: `pre-sign` before signing or tagging.
 - Calls: Claude Code `/sheepstack:<skill>`, Codex `$sheepstack:<skill>`.
@@ -62,7 +62,7 @@ Claude Code: `/sheepstack:<skill>`. Codex: `$sheepstack:<skill>`. Agents also pi
 | Mocking up a screen as an image or GIF | `mock-up` |
 | Storyboarding a flow of play, step by step | `storyboard` |
 | Every PR, before it goes to the owner | `review` (ends with a receipt of the skills that really ran) |
-| Starting a worktree, joining a batch PR, merging a PR or handing it to the owner | `ship-pr` |
+| Starting a worktree, opening a PR, merging it or handing it to the owner | `ship-pr` |
 | Pausing a ticket that waits on another, or restarting paused work | `pause` |
 | Cleaning up merged worktrees and branches | `prune` |
 | Before signing or tagging a release | `pre-sign` |

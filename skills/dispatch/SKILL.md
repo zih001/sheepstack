@@ -1,6 +1,6 @@
 ---
 name: dispatch
-description: "Use when the lead assigns a ticket or picks a model for any agent. Checks for overlapping tickets, names tier, vendor (Claude, Codex or Gemini), model and effort (never max), hands Codex and Gemini picks to their worker steps, and keeps one open PR per area."
+description: "Use when the lead assigns a ticket or picks a model for any agent. Checks for overlapping tickets, names tier, vendor (Claude, Codex or Gemini), model and effort (never max), hands Codex and Gemini picks to their worker steps, and keeps two builds out of the same place."
 ---
 
 # dispatch
@@ -23,7 +23,7 @@ description: "Use when the lead assigns a ticket or picks a model for any agent.
 
    Other subagents use their harness's vendor at T3 (`verify` follows the section below). For vendor-specific tools choose the first equipped vendor set up in order Gemini, Codex, Claude (Gemini or Codex for images, Claude for connectors or Claude-only harnesses). Write the kickoff's `Model:` as `<tier> · <Claude|Codex|Gemini> <model> · effort <effort>`.
 4. **Effort.** Use cell effort within sheepstack's `budget`.
-5. **One open PR per area.** List open PRs with touched top-level folders. Use project `AGENTS.md` areas or default to those folders. Name the matching open batch PR's branch in the kickoff for `ship-pr` to join. Past `ship-pr`'s batch size, queue the ticket until that PR merges. Plan children, tickets with all "Blocked by" tickets merged and small-ticket groups (`follow-ups` step 6, one kickoff and worker) open separate PRs and may start concurrently.
+5. **No two builds in one place.** Before a build starts, compare the files its plan names (none named: its area) with what the other open PRs change. If both would change the same part of a file, queue the build until that PR merges. Anything else may run side by side. A `follow-ups` step 6 group gets one kickoff and one worker.
 6. **Plan first.** For `Plan: run deep-plan`, start step 3's planner on `deep-plan` (Codex via `codex-worker`). Wait until it posts the plan in the issue and stops. Build only tickets the planner marked ready, chores included. Bugs are ready when `Check:` holds the report and steps. Remove the ready label at build start.
 7. Use `worker-kickoff` (`/sheepstack:worker-kickoff`, Codex `$sheepstack:worker-kickoff`) with step 3's `Model:` line. Run this skill and `ticket` before starting workers to prevent repeats. When starting sessions yourself send kickoff first.
 8. **A Codex or Gemini pick.** Run `codex-worker` or `gemini-worker`. The selected model only edits in a plain clone. Your T3 subagents run checks and you ship.
