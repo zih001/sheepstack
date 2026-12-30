@@ -14,7 +14,7 @@ const run = (caps, events) => {
   try { execFileSync('node', [path.join(__dirname, 'edit-only.js'), 'watch', '--clone', clone, ...caps, '--', 'node', ...fake(events)], { stdio: 'pipe' }); return 0; }
   catch (err) { return err.status; }
 };
-const started = { type: 'item.started', item: { type: 'command_execution', command: 'rg x' } };
+const started = { type: 'item.started', item: { type: 'command_execution' } };
 assert.strictEqual(run(['--commands', '2'], [started, started, started]), 124);
 assert.ok(fs.readFileSync(path.join(clone, 'scratch', 'worker-stopped'), 'utf8').includes('commands cap'));
 const turn = (id) => ({ type: 'assistant', message: { id, usage: { input_tokens: 10, cache_read_input_tokens: 600 }, content: [] } });
@@ -48,11 +48,12 @@ if (process.platform !== 'win32') {
 
 // The Codex session log can appear after thread.started; watch keeps looking for it.
 const home = path.join(clone, 'codex-home');
-const late = `const fs = require('fs'), path = require('path'); const d = new Date();
-const dir = path.join(${JSON.stringify(home)}, 'sessions', String(d.getFullYear()), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0'));
+const logWorker = (delay, lifetime) => `const fs = require('fs'), path = require('path'); const d = new Date();
+const dir = path.join(process.env.CODEX_HOME, 'sessions', String(d.getFullYear()), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0'));
 console.log(JSON.stringify({ type: 'thread.started', thread_id: 'abc' }));
 setTimeout(() => { fs.mkdirSync(dir, { recursive: true }); const l = JSON.stringify({ payload: { type: 'token_count', info: { last_token_usage: { input_tokens: 2000 } } } });
-fs.writeFileSync(path.join(dir, 'rollout-t-abc.jsonl'), l + '\\n' + l + '\\n'); }, 500); setTimeout(() => {}, 20000);`;
+fs.writeFileSync(path.join(dir, 'rollout-t-abc.jsonl'), l + '\\n' + l + '\\n'); }, ${delay}); setTimeout(() => {}, ${lifetime});`;
+const late = logWorker(500, 20000);
 let status = 0;
 try { execFileSync('node', [path.join(__dirname, 'edit-only.js'), 'watch', '--clone', clone, '--tokens', '1000', '--', 'node', '-e', late], { stdio: 'pipe', env: { ...process.env, CODEX_HOME: home } }); }
 catch (err) { status = err.status; }
@@ -65,7 +66,7 @@ fs.writeFileSync(path.join(bin, 'codex.cmd'), '');
 const onWindows = (...worker) => JSON.parse(execFileSync('node', ['-e', `
 Object.defineProperty(process, 'platform', { value: 'win32' });
 require('child_process').spawn = (cmd, args, o) => { console.log(JSON.stringify({ args, shell: o.shell })); process.exit(0); };
-require(${JSON.stringify(path.join(__dirname, 'edit-only.js'))}).watch(['--', ...${JSON.stringify(worker)}]);`], { env: { ...process.env, PATH: bin + path.delimiter + process.env.PATH } }));
+require(${JSON.stringify(path.join(__dirname, 'edit-only.js'))}).watch(['--clone', ${JSON.stringify(clone)}, '--', ...${JSON.stringify(worker)}]);`], { env: { ...process.env, PATH: bin + path.delimiter + process.env.PATH } }));
 assert.deepStrictEqual(onWindows('agy', '-p', 'two words\nline "two"'), { args: ['-p', 'two words\nline "two"'], shell: false });
 assert.deepStrictEqual(onWindows('codex', '-C', 'C:\\my repo', '-'), { args: ['-C', '"C:\\my repo"', '-'], shell: true });
 fs.rmSync(bin, { recursive: true });
@@ -73,4 +74,76 @@ const echoed = execFileSync('node', [path.join(__dirname, 'edit-only.js'), 'watc
 assert.deepStrictEqual(JSON.parse(echoed), ['two words\nline "two"']);
 
 fs.rmSync(clone, { recursive: true });
-console.log('test_edit_only: ok');
+const test = require('node:test');
+function shortWorker(t, script) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'watch-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const result = require('child_process').spawnSync(process.execPath, [
+    path.join(__dirname, 'edit-only.js'), 'watch', '--clone', dir, '--tokens', '1000',
+    '--commands', '0', '--', process.execPath, '-e', script
+  ], { cwd: dir, env: { ...process.env, CODEX_HOME: dir }, encoding: 'utf8' });
+  const read = name => fs.readFileSync(path.join(dir, 'scratch', name), 'utf8');
+  return { ...result, read, usage: () => JSON.parse(read('worker-usage.json')) };
+}
+
+test('a short worker passes its token cap before the first poll', t => {
+  const worker = shortWorker(t, logWorker(0, 0));
+  assert.strictEqual(worker.status, 124);
+  assert.match(worker.read('worker-stopped'), /tokens cap/);
+  assert.deepStrictEqual(worker.usage(), {
+    tokens: 4000, points: 'not measured', commands: 0, reports: 2, cap: 'tokens',
+    measured: ['tokens', 'commands']
+  });
+});
+
+test('turn.completed counts cached input once and takes precedence over the log', t => {
+  const worker = shortWorker(t, logWorker(0, 0) + `
+    process.stdout.write(JSON.stringify({ type: 'turn.completed',
+      usage: { input_tokens: 900, cached_input_tokens: 800, output_tokens: 10 } }));
+  `);
+  assert.strictEqual(worker.status, 0);
+  assert.strictEqual(worker.usage().tokens, 900);
+});
+
+test('a Codex thread without usage has no token or points measurement', t => {
+  const worker = shortWorker(t, `console.log(JSON.stringify({ type: 'thread.started', thread_id: '123' }))`);
+  assert.strictEqual(worker.status, 0);
+  assert.deepStrictEqual(worker.usage(), {
+    tokens: 'not measured', points: 'not measured', commands: 0, reports: 0, cap: null,
+    measured: ['commands']
+  });
+});
+
+test('watch drains the final event without waiting for inherited stdout', t => {
+  const event = JSON.stringify({ type: 'turn.completed', usage: { input_tokens: 42 } });
+  const start = Date.now();
+  const worker = shortWorker(t, `
+    require('child_process').spawn(process.execPath, ['-e', 'setTimeout(() => {}, 4000)'],
+      { stdio: ['ignore', 'inherit', 'ignore'] }).unref();
+    process.stdout.write(' '.repeat(131072) + ${JSON.stringify(event)});
+  `);
+  assert.ok(Date.now() - start < 2000, 'waited for the descendant');
+  assert.strictEqual(worker.status, 0);
+  assert.strictEqual(worker.stdout, ' '.repeat(131072) + event);
+  assert.strictEqual(worker.usage().tokens, 42);
+});
+
+test('watch kills a descendant that ignores SIGTERM', { skip: process.platform === 'win32' }, t => {
+  const worker = shortWorker(t, `
+    const child = require('child_process').spawn(process.execPath, ['-e',
+      "process.on('SIGTERM', () => {}); process.send(process.pid); setTimeout(() => {}, 30000)"
+    ], { stdio: ['ignore', 'ignore', 'ignore', 'ipc'] });
+    child.on('message', pid => {
+      console.log(pid);
+      console.log(JSON.stringify(${JSON.stringify(started)}));
+    });
+  `);
+  const pid = Number(worker.stdout.split('\n')[0]);
+  assert.ok(pid > 0);
+  try {
+    assert.strictEqual(worker.status, 124);
+    assert.ok(!alive(pid), 'descendant survived watch');
+  } finally {
+    if (alive(pid)) process.kill(pid, 'SIGKILL');
+  }
+});
