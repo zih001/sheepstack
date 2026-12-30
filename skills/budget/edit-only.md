@@ -4,7 +4,7 @@ Start the worker on its machine with `node <sheepstack>/skills/budget/edit-only.
 
 The defaults are 20 points of the account’s 5-hour window, 5M input tokens and 60 shell commands. Override them with `--points`, `--tokens` and `--commands` before `--`. Passing a cap stops the process tree, writes the reason to `scratch/worker-stopped` and returns 124, even if the final log read first reveals the excess.
 
-Sending SIGINT, SIGTERM or SIGHUP to `watch` also stops the worker and returns 124 with `cap: null`. Counts cover only the work reported up to shutdown.
+Sending SIGINT, SIGTERM or SIGHUP to `watch` also stops the worker and returns 124. The stop note keeps the signal as the reason even if the final read reveals a cap was exceeded. Counts cover only the work reported up to shutdown.
 
 Wait for `watch` to exit, then read the clone’s `scratch/worker-usage.json`. Each run replaces the previous record and stop note. Use one clone per concurrent worker.
 

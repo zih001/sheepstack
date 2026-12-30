@@ -50,8 +50,7 @@ function watch(argv) {
   // The worker runs in its own process group, so a signal to watch alone would leave it running uncapped.
   for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => stop(`watch got ${sig}`));
   const check = () => {
-    if (stopped) return;
-    cap = Object.keys(caps).find(k => seen[k] != null && seen[k] > caps[k]) || null;
+    cap ??= Object.keys(caps).find(k => seen[k] != null && seen[k] > caps[k]) || null;
     if (cap) stop(`${cap} cap passed (${seen[cap]} > ${caps[cap]})`);
   };
   let buf = '';
@@ -82,7 +81,8 @@ function watch(argv) {
         const u = e.message.usage || {};
         // One API turn can arrive as several events with the same id and usage.
         if (!counted.has(e.message.id) && Number.isFinite(u.input_tokens)) {
-          seen.tokens = (seen.tokens ?? 0) + u.input_tokens + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0);
+          const tokens = u.input_tokens + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0);
+          if (tokens > 0) seen.tokens = (seen.tokens ?? 0) + tokens;
           if (e.message.id) counted.add(e.message.id);
           reports++;
         }

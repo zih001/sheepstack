@@ -99,6 +99,15 @@ test('a short worker passes its token cap before the first poll', t => {
   });
 });
 
+test('SIGTERM before the first poll preserves the cap found at exit', { skip: process.platform === 'win32' }, t => {
+  const worker = shortWorker(t, logWorker(0, 20000) + `
+    setTimeout(() => process.kill(process.ppid, 'SIGTERM'), 50);
+  `, ['--tokens', '1000']);
+  assert.strictEqual(worker.status, 124);
+  assert.match(worker.read('worker-stopped'), /watch got SIGTERM/);
+  assert.strictEqual(worker.usage().cap, 'tokens');
+});
+
 test('one completed turn agrees with the log and counts cached input once', t => {
   const worker = shortWorker(t, logWorker(0, 0, [900]) + `
     process.stdout.write(JSON.stringify({ type: 'turn.completed',
@@ -124,7 +133,11 @@ for (const [name, script, tokens] of [
   });
 }
 
-for (const [source, script] of [['turn', completed(0)], ['log', logWorker(0, 0, [0, 0])]]) {
+for (const [source, script] of [
+  ['turn', completed(0)],
+  ['log', logWorker(0, 0, [0, 0])],
+  ['Claude', `console.log(JSON.stringify({ type: 'assistant', message: { usage: { input_tokens: 0 } } }))`]
+]) {
   test(`zero-only ${source} leaves tokens unmeasured`, t => {
     const worker = shortWorker(t, script);
     assert.strictEqual(worker.usage().tokens, 'not measured');
