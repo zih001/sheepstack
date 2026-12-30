@@ -29,6 +29,13 @@ assert.strictEqual(evidenceGap(body(), api('![a](https://github.com/user-attachm
 assert.strictEqual(evidenceGap(body(), api(`![a](https://github.com/o/r/raw/80d7d19/evidence/7/before.png)`, { 'evidence/7': ['before.png'] })), null, 'short sha');
 assert.match(evidenceGap(body(), api(`![a](${raw('gone.png')})`)), /gone\.png.*not in/, 'missing file');
 assert.strictEqual(evidenceGap(body(), api(`![a](${raw('my%20shot.png')})`, { 'evidence/7': ['my shot.png'] })), null, 'encoded name');
+assert.strictEqual(evidenceGap(body(), api(`![a](${raw('after(1).png')})`, { 'evidence/7': ['after(1).png'] })), null, 'parentheses in the name');
+assert.match(evidenceGap(body(), api(`![a](${raw('after(1).png')}`, { 'evidence/7': ['after(1).png'] })), /no inline images/, 'missing closing parenthesis');
+for (const title of [String.raw`"the \"after\" shot"`, String.raw`'the \'after\' shot'`, String.raw`(the \(after\) shot)`]) {
+  assert.match(evidenceGap(body(), api(`![after](./missing.png ${title})\n![before](${raw('before.png')})`)), /\.\/missing\.png: not an --attach/, `escaped title ${title}`);
+}
+for (const end of [' "t")', " 't')", ' (t))', ' )'])
+  assert.strictEqual(evidenceGap(body(), api(`![a](<${raw('a.png')}>${end}`, { 'evidence/7': ['a.png'] })), null, `angle brackets, then ${end}`);
 assert.match(evidenceGap(body(), api(`![a](${raw('a.png')})`, {})), /a\.png.*not in/, 'missing folder');
 assert.match(evidenceGap(body(), api('![a](https://github.com/o/r/raw/my-branch/evidence/7/before.png)')), /commit sha/, 'branch ref breaks once removed');
 assert.match(evidenceGap(body(), api('![before](./before.png)')), /\.\/before\.png/, 'relative path never uploaded');
