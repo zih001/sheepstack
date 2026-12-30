@@ -37,4 +37,4 @@ Before `verify`, the session shipping the change uses the ticket's tier lines, a
 - What wrong result would look right to a weaker model, or right look wrong?
 - What catches a miss next, and what does it cost?
 
-Pick the cheapest of T1 to T3 you'd trust with that mistake. T3 is reliable when it runs or measures; by eye it misses subtle shapes and fails good screens. Write a tier line per check, `T2 | <check> | <the mistake that decided it>`, and start one fresh subagent per tier.
+Pick the cheapest of T1 to T3 you'd trust with that mistake. T3 is reliable when it runs or measures; by eye it misses subtle shapes and fails good screens. Only an eye check gets a line: `T2 | <check> | <the mistake that decided it>`. Start one fresh subagent per tier.
