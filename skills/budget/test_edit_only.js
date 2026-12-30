@@ -48,11 +48,14 @@ if (process.platform !== 'win32') {
 
 // The Codex session log can appear after thread.started; watch keeps looking for it.
 const home = path.join(clone, 'codex-home');
-const logWorker = (delay, lifetime) => `const fs = require('fs'), path = require('path'); const d = new Date();
+const logWorker = (delay, lifetime, totals) => `const fs = require('fs'), path = require('path'); const d = new Date();
 const dir = path.join(process.env.CODEX_HOME, 'sessions', String(d.getFullYear()), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0'));
 console.log(JSON.stringify({ type: 'thread.started', thread_id: 'abc' }));
-setTimeout(() => { fs.mkdirSync(dir, { recursive: true }); const l = JSON.stringify({ payload: { type: 'token_count', info: { last_token_usage: { input_tokens: 2000 } } } });
-fs.writeFileSync(path.join(dir, 'rollout-t-abc.jsonl'), l + '\\n' + l + '\\n'); }, ${delay}); setTimeout(() => {}, ${lifetime});`;
+setTimeout(() => { fs.mkdirSync(dir, { recursive: true });
+const lines = ${JSON.stringify(totals || [2000, 2000])}.map(input_tokens => JSON.stringify({
+  payload: { type: 'token_count', info: { ${totals ? 'total_token_usage' : 'last_token_usage'}: { input_tokens } } }
+}));
+fs.writeFileSync(path.join(dir, 'rollout-t-abc.jsonl'), lines.join('\\n') + '\\n'); }, ${delay}); setTimeout(() => {}, ${lifetime});`;
 const late = logWorker(500, 20000);
 let status = 0;
 try { execFileSync('node', [path.join(__dirname, 'edit-only.js'), 'watch', '--clone', clone, '--tokens', '1000', '--', 'node', '-e', late], { stdio: 'pipe', env: { ...process.env, CODEX_HOME: home } }); }
@@ -75,11 +78,11 @@ assert.deepStrictEqual(JSON.parse(echoed), ['two words\nline "two"']);
 
 fs.rmSync(clone, { recursive: true });
 const test = require('node:test');
-function shortWorker(t, script) {
+function shortWorker(t, script, options = []) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'watch-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const result = require('child_process').spawnSync(process.execPath, [
-    path.join(__dirname, 'edit-only.js'), 'watch', '--clone', dir, '--tokens', '1000',
+    path.join(__dirname, 'edit-only.js'), 'watch', '--clone', dir, ...options,
     '--commands', '0', '--', process.execPath, '-e', script
   ], { cwd: dir, env: { ...process.env, CODEX_HOME: dir }, encoding: 'utf8' });
   const read = name => fs.readFileSync(path.join(dir, 'scratch', name), 'utf8');
@@ -87,7 +90,7 @@ function shortWorker(t, script) {
 }
 
 test('a short worker passes its token cap before the first poll', t => {
-  const worker = shortWorker(t, logWorker(0, 0));
+  const worker = shortWorker(t, logWorker(0, 0), ['--tokens', '1000']);
   assert.strictEqual(worker.status, 124);
   assert.match(worker.read('worker-stopped'), /tokens cap/);
   assert.deepStrictEqual(worker.usage(), {
@@ -96,14 +99,46 @@ test('a short worker passes its token cap before the first poll', t => {
   });
 });
 
-test('turn.completed counts cached input once and takes precedence over the log', t => {
-  const worker = shortWorker(t, logWorker(0, 0) + `
+test('one completed turn agrees with the log and counts cached input once', t => {
+  const worker = shortWorker(t, logWorker(0, 0, [900]) + `
     process.stdout.write(JSON.stringify({ type: 'turn.completed',
       usage: { input_tokens: 900, cached_input_tokens: 800, output_tokens: 10 } }));
   `);
   assert.strictEqual(worker.status, 0);
   assert.strictEqual(worker.usage().tokens, 900);
 });
+
+const completed = input_tokens => `console.log(JSON.stringify({ type: 'turn.completed',
+  usage: { input_tokens: ${input_tokens}, cached_input_tokens: 0, output_tokens: 0 } }));`;
+
+for (const [name, script, tokens] of [
+  ['overflow before failure', logWorker(0, 0, [3e6, 6e6, 0]) + `setTimeout(() => console.log('{"type":"turn.failed"}'), 0);`, 6e6],
+  ['two turns without a log', completed(4e6) + completed(3e6), 7e6],
+  ['log continues after a completed turn', logWorker(0, 0, [4e6, 0, 3e6]) + completed(4e6), 7e6]
+]) {
+  test(name, t => {
+    const worker = shortWorker(t, script);
+    assert.strictEqual(worker.status, 124);
+    assert.strictEqual(worker.usage().tokens, tokens);
+    assert.strictEqual(worker.usage().cap, 'tokens');
+  });
+}
+
+for (const [source, script] of [['turn', completed(0)], ['log', logWorker(0, 0, [0, 0])]]) {
+  test(`zero-only ${source} leaves tokens unmeasured`, t => {
+    const worker = shortWorker(t, script);
+    assert.strictEqual(worker.usage().tokens, 'not measured');
+    assert.deepStrictEqual(worker.usage().measured, ['commands']);
+  });
+}
+
+for (const tokens of [1, 6e6]) {
+  test(`watch restores deleted scratch with ${tokens} tokens`, t => {
+    const worker = shortWorker(t, `require('fs').rmSync('scratch', { recursive: true });` + completed(tokens));
+    if (tokens > 5e6) assert.match(worker.read('worker-stopped'), /tokens cap/);
+    assert.strictEqual(worker.usage().tokens, tokens);
+  });
+}
 
 test('a Codex thread without usage has no token or points measurement', t => {
   const worker = shortWorker(t, `console.log(JSON.stringify({ type: 'thread.started', thread_id: '123' }))`);

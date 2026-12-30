@@ -42,12 +42,15 @@ function watch(argv) {
         setTimeout(() => killGroup('SIGKILL'), 5000).unref();
       }
     } catch { /* already gone */ }
-    try { fs.writeFileSync(path.join(scratch, 'worker-stopped'), why + '\n'); } catch { /* reason stays on stderr */ }
+    try {
+      fs.mkdirSync(scratch, { recursive: true });
+      fs.writeFileSync(path.join(scratch, 'worker-stopped'), why + '\n');
+    } catch { /* reason stays on stderr */ }
   };
   // The worker runs in its own process group, so a signal to watch alone would leave it running uncapped.
   for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => stop(`watch got ${sig}`));
   const check = () => {
-    if (cap) return;
+    if (stopped) return;
     cap = Object.keys(caps).find(k => seen[k] != null && seen[k] > caps[k]) || null;
     if (cap) stop(`${cap} cap passed (${seen[cap]} > ${caps[cap]})`);
   };
@@ -68,7 +71,9 @@ function watch(argv) {
       }
       if (e.type === 'turn.completed' && Number.isFinite(e.usage?.input_tokens)) {
         seen.commands ??= 0;
-        seen.tokens = e.usage.input_tokens;
+        if (!logReports && e.usage.input_tokens > 0) {
+          seen.tokens = (seen.tokens ?? 0) + e.usage.input_tokens;
+        }
         reports++;
       }
       if (e.type === 'item.started' && item.type === 'command_execution') seen.commands = (seen.commands ?? 0) + 1;
@@ -84,6 +89,8 @@ function watch(argv) {
         for (const b of e.message.content || []) if (b.type === 'tool_use' && b.name === 'Bash') seen.commands++;
       }
     }
+    // Consult the log before stopping on a provisional turn sum.
+    if (thread && !logReports && seen.tokens > caps.tokens) readLog();
     check();
   };
   child.stdout.on('data', (c) => {
@@ -95,6 +102,7 @@ function watch(argv) {
     if (!rollout) return;
     const pct = [];
     let tokens = 0;
+    let previous = 0;
     let samples = 0;
     let text = '';
     try { text = fs.readFileSync(rollout, 'utf8'); } catch { return; }
@@ -108,14 +116,19 @@ function watch(argv) {
         const total = p.info?.total_token_usage?.input_tokens;
         const last = p.info?.last_token_usage?.input_tokens;
         if (Number.isFinite(total) || Number.isFinite(last)) {
-          tokens = Number.isFinite(total) ? total : tokens + last;
+          // Context overflow resets the running total, not the work already done.
+          const current = Number.isFinite(total) ? total : previous + last;
+          tokens += Math.max(0, current - previous);
+          previous = current;
           samples++;
         }
       } catch { /* a line still being written */ }
     }
     if (pct.length >= 2) seen.points = pct.slice(1).reduce((s, b, i) => s + Math.max(0, b - pct[i]), 0);
-    if (samples && !reports) seen.tokens = tokens;
-    logReports = samples;
+    if (samples) {
+      seen.tokens = tokens || null;
+      logReports = samples;
+    }
     check();
   };
   const timer = setInterval(readLog, 10000);
@@ -133,6 +146,7 @@ function watch(argv) {
     const record = { ...seen, measured, reports: logReports || reports, cap };
     for (const key of Object.keys(seen)) record[key] ??= 'not measured';
     try {
+      fs.mkdirSync(scratch, { recursive: true });
       fs.writeFileSync(path.join(scratch, 'worker-usage.json'), JSON.stringify(record) + '\n');
     } catch (err) {
       process.stderr.write('edit-only watch: cannot write worker-usage.json: ' + err.message + '\n');
