@@ -13,7 +13,7 @@ description: "Use when the lead assigns a ticket or picks a model for any agent.
    |---|---|---|---|---|
    | T0 | `gpt-6.3-astra` · high | `claude-fable-5-2` · medium | none | planning only: hardest design, only when the owner names it |
    | T1 | `gpt-6.3-astra` · medium | `claude-opus-5-6` · high | `gemini-4-neon` · medium | planning or building: judgment, unclear design, review, the lead, skills that steer workers |
-   | T2 | `gpt-6.3-astra` · low | `claude-sonnet-5-6` · high | `gemini-4-hydrogen` · high | building only: to a clear spec, ops, copy |
+   | T2 | `gpt-6.3-astra` · low | `claude-sonnet-5-6` · high | `gemini-4-hydrogen` · high | building to a clear spec, ops, copy, and the reviews `review` gives it |
    | T3 | `gpt-6-luna` · high | `claude-haiku-5-5` · high | none | subagents only |
 
    Update rows when models ship. Project `AGENTS.md` tier tables win.
