@@ -6,6 +6,15 @@
 - Evidence route: `<where evidence goes when gh --attach is refused, such as a commit on the PR's own branch, linked by sha and removed in the same push>`; never a separate evidence branch, and no image on the default branch
 - Surfaces: `<web at URL / desktop app / CLI / mobile>`, one line each, with how to tell which one a report means
 
+## Coverage
+<!-- Measure each row and write its time. `verify` runs the first two rows and what the ticket names; the last row is for a release. -->
+| When | Sizes | Browsers and input | Command or person, time |
+|---|---|---|---|
+| every change to a screen | `<phone upright, desktop>` | `<Chromium: touch, mouse>` | `<command, minutes>` |
+| the screens a change touches | `<phone upright>` | `<WebKit: touch>` | `<command, minutes>` |
+| a ticket names it | `<phone sideways, tablet>` | `<Firefox: mouse>` | `<command>` |
+| before a release | `<every size; a real phone>` | `<all three; swipe, long press, the browser's own bars>` | `<command; who does it by hand>` |
+
 ## Test accounts
 | Name | Role | Secret in env |
 |---|---|---|
