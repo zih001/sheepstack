@@ -7,7 +7,7 @@ description: "Use once a change is built and reviewed, to prove it works on the 
 
 Budget: before following any pack file, read sheepstack's `budget` skill (`../budget/SKILL.md` from this skill). Its limits win over the pack's.
 
-**Fresh subagents run this.** Its steps would fill the context of the lead (here, the session shipping the change). The lead picks a tier for each check ("A tier for each check" in `dispatch`), starts one subagent per tier, and gives each the PR, the base, any approved picture, what to drive and its check lines, which it passes as this skill's arguments. A worker that can't start subagents returns its check lines to the session that started it, which does.
+**Fresh subagents run this.** Its steps would fill the context of the lead (here, the session shipping the change). The lead follows "A tier for each check" in `dispatch` (ticket's tier lines first), starts one subagent per tier, and gives each the PR, the base, any approved picture, what to drive and its check lines, which it passes as this skill's arguments. A worker that can't start subagents returns its check lines to the session that started it, which does.
 
 A subagent runs its own checks, edits nothing in the diff, and returns the report below plus only what failed, each difference the ticket doesn't explain, every difference from an approved picture, and links: never full logs or passing results. The one the lead names for the evidence posts the PR comment. The lead adds every check line and result to it, judges the differences and makes every edit, step 2's draft and step 4's fixes included, reading this file by path.
 

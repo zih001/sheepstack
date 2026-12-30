@@ -32,9 +32,9 @@ Reply per ticket in one line with ticket, tier, vendor, model, effort, harness a
 
 ## A tier for each check
 
-Before `verify`, the session shipping the change lists what it must prove, from the `Done when`, any approved picture and the real diff, and picks a tier for each check. No tier is the default, and the ticket's size doesn't pick one. Ask:
+Before `verify`, the shipping session uses the ticket's tier lines, adding eye checks only for what the real diff shows beyond them. With none, it lists what to prove from `Done when`, any approved picture and that diff, and picks tiers. No default or size-based tier. Ask:
 - What decides pass or fail: a result to run, count or compare, or an eye? Measure a look where you can.
 - What wrong result would look right to a weaker model, or right look wrong?
 - What catches a miss next, and what does it cost?
 
-Pick the cheapest of T1 to T3 you'd trust with that exact mistake. T3 is reliable when it runs or measures; by eye it misses subtle shapes and fails good screens. Write a line per check, `T2 | <check> | <the mistake that decided it>`, and start one fresh subagent per tier.
+Pick the cheapest of T1 to T3 you'd trust with that mistake. T3 is reliable when it runs or measures; by eye it misses subtle shapes and fails good screens. Tickets list only eye checks; `verify`'s arguments list command checks too: `T2 | <check> | <the mistake that decided it>`. Start one fresh subagent per tier.
