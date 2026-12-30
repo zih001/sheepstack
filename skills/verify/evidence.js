@@ -2,7 +2,7 @@
 const { execFileSync } = require('child_process');
 
 // A Markdown URL may hold one level of balanced parentheses: after(1).png. An optional title, then ")" must close it.
-const IMG = /!\[[^\]]*\]\(\s*<?((?:\([^\s()>]*\)|[^\s()>])+)>?(?:\s+(?:"[^"]*"|'[^']*'|\([^()]*\)))?\s*\)|<img\b[^>]*?\bsrc=["']?([^"'\s>]+)/gi;
+const IMG = /!\[[^\]]*\]\(\s*<?((?:\([^\s()>]*\)|[^\s()>])+)>?(?:\s+(?:"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|\((?:\\[\s\S]|[^()\\])*\)))?\s*\)|<img\b[^>]*?\bsrc=["']?([^"'\s>]+)/gi;
 const COMMENT = /^https:\/\/github\.com\/([^/\s]+\/[^/\s]+)\/(?:pull|issues)\/\d+#issuecomment-(\d+)\b/;
 const RAW = /^https:\/\/github\.com\/([^/]+\/[^/]+)\/raw\/([^/]+)\/([^?#]+)/;
 // The ticket's line for an approved picture (`ticket` step 2), and the shot beside it, or why there is none.
