@@ -14,7 +14,7 @@ These rules win over any pack file a sheepstack skill tells you to follow (every
 - **egm reviews:** at most 3 reviewer personas per stage. Run the stages in order and skip any stage the size rule doesn't need.
 - **Edit-only workers:** `edit-only.js watch` in this folder stops a worker past 20 points of a 5-hour window, 5M input tokens or 60 shell commands (one bad build took 51, 10M and 78). The owner can raise a cap for one ticket.
 - **Fix rounds:** 2 per ticket, counted together over its checks, CI, `verify` and `review`. A round is one set of fixes sent back after the build was handed over. After the second, stop and send the ticket back as `verify` step 5 says. A new plan starts the count again.
-- **Accounts:** with several for one vendor, use the order and reserve the project's instructions or launcher give. With neither, use the first until it runs out. Cloud Codex reviews spend the first one, so on any other run the review locally.
+- **Accounts:** with several for one vendor, use the order and reserve the project's instructions or launcher give. With neither, use the first until it runs out. Codex reviews on a PR spend one account, whichever you run on.
 - **Cursor-only steps:** skip any pack step that calls Cursor tools sheepstack doesn't install: `/deslop`, `control-ui` and `control-cli` (sheepstack's `verify` skill replaces both), Cursor's `/loop`, Automations and Bugbot.
 - **Skipped pstack pass:** `technical-writing`, which `poteto-mode` runs on PR text. sheepstack's `trim-prose` runs `no-comments` itself.
 - **Owner-only pack skills:** pstack's `sharpen` and `reframe` run only when the owner types them. They deepen a request, which can grow the work after it; ponytail's smallest change stays the default.
