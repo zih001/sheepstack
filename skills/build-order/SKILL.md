@@ -25,6 +25,8 @@ Run it when a round of planned tickets lands, when the current order runs out, o
    3. Unblocked planned tickets whose files overlap nothing that is running.
    4. Planned tickets that wait for one named running build. Write the pair: "B after A".
    5. Nice-to-have follow-ups (step 5), in slots no planned ticket can fill.
+
+   Keep at least as many startable tickets with no files in common as builds can run at once. If there are fewer, say so, and name what to plan next to fill the gap: a ticket in a free area, or the shared part several tickets wait on, as its own small ticket.
 5. **Sort the follow-ups** with `follow-ups` steps 4 to 6 (`/sheepstack:follow-ups`, Codex `$sheepstack:follow-ups`): it says which jump the queue, which are nice-to-haves, which to drop, and which small tickets share a PR. A dropped one that already has a ticket goes on a list for the owner to close.
 6. **Offer a finish line.** Ask the owner once whether to lock this round's list, so new ideas go to the next round. It is their call; the order holds either way.
 7. **Send it.** Read the queue again just before you send, since it moves within minutes. Give whoever runs the builds one message: the order, each "after" pair, and that overlaps guessed from ticket text may be wrong, so they may start sooner when they see no clash.
