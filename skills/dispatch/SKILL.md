@@ -5,27 +5,30 @@ description: "Use when the lead assigns a ticket or picks a model for any agent.
 
 # dispatch
 
-1. **Parked work first.** Before new tickets, start parked ones that are free (`pause`).
-   **Still wanted?** Several ready tickets, no current order? Run `build-order` first. Search open issues for the same screen, feature or code (`gh issue list --search "<words>" --state open`). If another supersedes or overlaps this one, dispatch that one or fold both into one kickoff. Say which.
-2. **Tiers.** A ticket's `Model:` line (sheepstack's `ticket` writes it) names a plan tier and a lower build tier, each set separately: `plan T0 · build T1`. Every ticket gets a plan; a bug's (`plan none`) comes from `bugfix` after the root cause, unless its fix spans areas. If it names no plan tier, plan at T1; if no build tier, build at T2.
+1. **Parked work first.** Start freed parked tickets (`pause`) before new ones.
+   **Still wanted?** For several unordered ready tickets run `build-order` first. Search for overlapping screens, features or code (`gh issue list --search "<words>" --state open`). Dispatch overlapping or superseding issues instead or combine kickoffs. Say which.
+2. **Tiers.** `ticket` sets plan and lower build tiers separately on `Model:` (`plan T0 · build T1`). Default a missing plan tier to T1 and build tier to T2. Every ticket gets a plan. A bug's (`plan none`) comes from `bugfix` after finding the root cause unless its fix spans areas.
 
    | Tier | Codex | Claude | Gemini | For |
    |---|---|---|---|---|
    | T0 | `gpt-6.3-astra` · high | `claude-fable-5-2` · medium | none | planning only: hardest design, only when the owner names it |
-   | T1 | `gpt-6.3-astra` · medium | `claude-opus-5-6` · high | `gemini-4-neon` · medium, builds only | planning or building: judgment, unclear design, review, the lead, skills that steer workers |
+   | T1 | `gpt-6.3-astra` · medium | `claude-opus-5-6` · high | `gemini-4-neon` · medium | planning or building: judgment, unclear design, review, the lead, skills that steer workers |
    | T2 | `gpt-6.3-astra` · low | `claude-sonnet-5-6` · high | `gemini-4-hydrogen` · high | building only: to a clear spec, ops, copy |
    | T3 | `gpt-6-luna` · high | `claude-haiku-5-5` · high | none | subagents only |
 
-   When a model ships, change its row here. If the project's `AGENTS.md` has a tier table, it wins.
-3. **Vendor.** Pick the planner's and the builder's vendor before anyone plans or specs the ticket: `ticket` writes both on its `Model:` line, and the planner named there runs `deep-plan`. Use the vendor the owner names. Otherwise plans and T1 builds go to Codex, T2 builds to Gemini. A vendor is set up if it is signed in on any machine you can reach, yourself or through a helper session there. When the picked vendor can't take the work now (not set up, subscription run out, a location block `gemini-worker` found, or every machine with it is at the worker limit its owner set there; with no limit set, start another worker), don't wait: use the tier's Claude cell, or its other filled cell if Claude is out too. A `none` cell never takes its tier, and a pick never moves up a tier or borrows another tier's model to find a vendor. Other subagents run at T3 (`verify`'s follow the section below) on their harness's vendor. Work that needs a tool only some vendors have goes to the first of them set up, in the order Gemini, Codex, Claude: an image tool (Gemini, Codex), a connector or a Claude-only harness (Claude). The kickoff's `Model:` line: `<tier> · <Claude|Codex|Gemini> <model> · effort <effort>`.
-4. **Effort.** Use the effort in the vendor's cell. Stay within sheepstack's `budget` limits.
-5. **One open PR per area.** List the open PRs and the top-level folders each touches. If an open batch PR already touches the same area, name its branch as the batch branch in the kickoff, so `ship-pr` joins it. If that PR is past `ship-pr`'s batch size, queue the ticket until it merges. The areas are the ones the project's `AGENTS.md` names, or else the top-level folders. A plan child, a ticket whose "Blocked by" tickets have all merged, or a group of small tickets (`follow-ups` step 6: one kickoff, one worker) opens its own PR and may start while other PRs are open.
-6. **Plan first.** If the ticket's `Plan:` line still says `run deep-plan`, start its planner (step 3) on `deep-plan` (a Codex planner through `codex-worker`), which stops once the plan is in the issue, and wait for it. Builders start only from a ticket the planner marked ready, chores included; a bug is ready once its `Check:` line holds the report and steps; take the ready label off when the build starts.
-7. Write the builder's kickoff with sheepstack's `worker-kickoff` (`/sheepstack:worker-kickoff`, Codex `$sheepstack:worker-kickoff`), with step 3's `Model:` line. When you start the worker's session yourself, that first message is the kickoff. Run this skill and `ticket` before you start it, so the worker doesn't redo them.
+   Update rows when models ship. Project `AGENTS.md` tier tables win.
+3. **Vendor.** Pick both vendors before anyone plans or specs the ticket. `ticket` records both on `Model:`. The named planner runs `deep-plan`. Honor owner picks. Otherwise plans and T1 builds go to Codex, T2 builds to Gemini. Gemini never plans.
 
-8. **A Codex or Gemini pick.** Run `codex-worker` or `gemini-worker`: the picked model only edits in a plain clone; your T3 subagents run the checks, and you ship what it leaves.
+   A vendor is set up if signed in on any machine reachable directly or through a helper session. If that vendor can work there and the owner set no limit, start another worker. If the vendor isn't set up, its subscription ran out, `gemini-worker` found a location block or every machine with it is at its limit, use that tier's Claude cell immediately. If Claude is out too, use another eligible cell. Never use `none`, promote or borrow across tiers.
 
-Reply with one line per ticket: ticket, tier, vendor and model, effort, harness, and the reason for any change from the ticket.
+   Other subagents use their harness's vendor at T3 (`verify` follows the section below). For vendor-specific tools choose the first equipped vendor set up in order Gemini, Codex, Claude (Gemini or Codex for images, Claude for connectors or Claude-only harnesses). Write the kickoff's `Model:` as `<tier> · <Claude|Codex|Gemini> <model> · effort <effort>`.
+4. **Effort.** Use cell effort within sheepstack's `budget`.
+5. **One open PR per area.** List open PRs with touched top-level folders. Use project `AGENTS.md` areas or default to those folders. Name the matching open batch PR's branch in the kickoff for `ship-pr` to join. Past `ship-pr`'s batch size, queue the ticket until that PR merges. Plan children, tickets with all "Blocked by" tickets merged and small-ticket groups (`follow-ups` step 6, one kickoff and worker) open separate PRs and may start concurrently.
+6. **Plan first.** For `Plan: run deep-plan`, start step 3's planner on `deep-plan` (Codex via `codex-worker`). Wait until it posts the plan in the issue and stops. Build only tickets the planner marked ready, chores included. Bugs are ready when `Check:` holds the report and steps. Remove the ready label at build start.
+7. Use `worker-kickoff` (`/sheepstack:worker-kickoff`, Codex `$sheepstack:worker-kickoff`) with step 3's `Model:` line. Run this skill and `ticket` before starting workers to prevent repeats. When starting sessions yourself send kickoff first.
+8. **A Codex or Gemini pick.** Run `codex-worker` or `gemini-worker`. The selected model only edits in a plain clone. Your T3 subagents run checks and you ship.
+
+Reply per ticket in one line with ticket, tier, vendor, model, effort, harness and reasons for deviations.
 
 ## A tier for each check
 

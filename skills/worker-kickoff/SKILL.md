@@ -1,6 +1,6 @@
 ---
 name: worker-kickoff
-description: "Use whenever you hand a ticket to another agent (a subagent, a cloud session, a Codex task) or start work on a ticket yourself as a worker. Writes the brief: pstack's worker.md plus one PR that closes the issue, status in the PR, merge only small fixes."
+description: "Use whenever you hand a ticket to another agent (a subagent, a cloud session, a Codex task) or start work on a ticket yourself as a worker. Writes the brief: pstack's worker.md plus one PR that closes the issue, status in the PR, merge only what `ship-pr` lets merge itself."
 ---
 
 # worker-kickoff
@@ -27,7 +27,7 @@ Budget: <path to sheepstack's skills/budget/SKILL.md>. Its limits win over any p
 - Push once per change, not per commit: each push starts CI. After a review, collect every fix before you push. Before each push, commit, then have a T3 subagent (`dispatch`'s table) run all the repo's fast checks (the ones its `AGENTS.md` names, else the tests of the files you touched) on the diff, each once, and return only what failed. A clean review is no substitute.
 - Anything wrong outside the ticket: `follow-ups` steps 1 and 2 say whether to fix it here or list it (`/sheepstack:follow-ups`, Codex `$sheepstack:follow-ups`). File no issue for it.
 - Keep status in the PR body. If the ticket must wait for another, follow `pause`. When done, leave one comment on the issue that links the PR.
-- Merge only a small fix, under `ship-pr`'s rule. The owner merges everything else.
+- Merge only what `ship-pr` lets merge itself.
 - App-specific scripts, facts and configs go in the app repo (its `AGENTS.md`, its verify folder), never in sheepstack.
 - Run short single commands: `git -C <dir> …`, not `cd <dir> && …` chains, heredocs or `for` loops over a `$var`, which always prompt. Fetch several issues in one call (`gh issue list --search`, or one `gh api graphql` query with the numbers written in).
 - Scratch goes in the app repo's git-ignored `scratch/`, never in sheepstack or a commit.
