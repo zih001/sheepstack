@@ -7,7 +7,7 @@ description: "Use when a worker starts a ticket, when a branch conflicts with ma
 
 Budget: read `../budget/SKILL.md` before pack files. Its limits win.
 
-A `Merge rule` section in the project's `AGENTS.md` or shared session instructions says what merges itself. It overrides the small-fix list and any `Risky paths` line saying a change waits, never step 5's three conditions. Without it, only **small fixes** merge themselves. The owner reviews and merges the rest.
+A `Merge rule` section in the project's `AGENTS.md` or shared session instructions says what merges itself. It overrides the small-fix list and any `Risky paths` line saying a change waits, never the conditions in `merge` step 1. Without it, only **small fixes** merge themselves. The owner reviews and merges the rest.
 
 Small fixes need all three, beyond doubt:
 
@@ -24,12 +24,12 @@ Name people in the PR title, body, comments and squash message as `ticket`'s **N
 
    Once others push, never rebase or force-push. Force-push solo only with `--force-with-lease`. Read both sides' commit messages, preserve both behaviors and rerun touched-file checks. For opposite behaviors, stay unmerged, link both tickets and ask this ticket's planner or, if unavailable, a fresh read-only T1 subagent. The owner's latest decision wins. Ask the owner only if undecided and the choice would drop approved behavior. Record the choice and reason on both tickets.
    Name shared records (decisions, migrations) after tickets. Assign required sequential numbers on the final premerge push.
-5. **Merge or hand off.** Before ready, merge or handoff, require a `verify:` line per closed ticket under `## sheepstack`. Run `verify` or post its held report. Before merging, bump the patch in every versioned `plugin.json`. Run `review` on changed diffs and, before self-merge, every new head. If step 4 or review fixes changed driven code or user-visible behavior, drive affected parts again on final code. Update the `verify:` reports with the head commit and what reran or why nothing did. For conflicting finished PRs, merge the lead's pick or oldest green first. Others update once afterward.
+5. **Merge or hand off.** Before ready, merge or handoff, require a `verify:` line per closed ticket under `## sheepstack`. Run `verify` or post its held report. Before merging, bump the patch in every versioned `plugin.json`. Run `review` on changed diffs and, before self-merge, every new head. If step 4 or review fixes changed driven code or anything a user sees or does, drive those parts again on final code. Update the `verify:` reports with the head commit and what reran or why nothing did. For conflicting finished PRs, merge the lead's pick or oldest green first. Others update once afterward.
 
-   Self-merge only if `verify` passed, CI is green with at least one check and another vendor's review passed, all on the commit being merged. `verify: skipped` counts only when every changed file, version bump aside, is docs no agent follows. Same-vendor reviews never count. On failure, follow `verify` step 5 or `review` step 6's ending. If any condition is impossible, hand off. Mark ready last before merge or handoff (`gh pr ready <n>`, harness REST route if GraphQL refused).
+   Self-merge only when every condition in `merge` step 1 holds. On failure, follow `verify` step 5. If one is impossible, hand off. Mark ready last before merge or handoff (`gh pr ready <n>`, harness REST route if GraphQL refused).
 
 6. **Squash message.** Write a `type(scope): subject` covering the PR, short lines by area (one per batch ticket), `Closes` lines and all branch commits' `Co-Authored-By` trailers. For owner merges, end the PR body with a pasteable code block under `## Squash message`. Rewrite the PR title and block whenever scope changes.
-7. **Merge.** For self-merges or owner-directed merges, start one fresh T3 subagent (`dispatch` table) on `merge` with the PR number, reviewed commit and step 6's message in a scratch file. A script may instead run `merge` steps 1–4. If it reports the default branch still red, file and start the ticket its step 3 names.
+7. **Merge.** For self-merges or owner-directed merges, start one fresh T3 subagent (`dispatch` table) on `merge` with the PR number, reviewed commit, step 6's message in a scratch file and who ordered the merge. If it reports the default branch still red, file and start the ticket its step 3 names.
 
 If another ticket must land first, follow `pause`.
 
