@@ -6,6 +6,7 @@ When the owner says "load sheepstack and <app>", the lead does this. Nothing is 
 2. **Paste the skills block.** Put the "Workflow skills (sheepstack)" block from the README into the project's instructions.
 3. **Check the app's `AGENTS.md`** for the facts sheepstack skills read, and list what's missing to the owner:
    - `Risky paths` (used by `pre-sign` and `review`)
+   - optional: a `Merge rule` that says which PRs merge themselves (used by `ship-pr`). Without one, the owner merges every PR
    - a `Design` brief or a pointer to it (used by `ui-design`)
    - a `Verify` section naming the app's verify skill and its `verify/manifest.md` (used by `verify` and `repro`). If there are none, the first `verify` run drafts both, the manifest from `../skills/verify/manifest-template.md`
    - a `Repro` section, if bug reports carry data a worker must fetch (used by `repro`)

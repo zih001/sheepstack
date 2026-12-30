@@ -11,7 +11,7 @@ The worker's contract is pstack's `worker.md`. This skill only says what to add.
 
 Find its folder (`poteto-mode`) once, with sheepstack's `pack-lookup` skill.
 
-A lead that starts the worker's session (a new thread or a subagent) puts the kickoff in that first message. A worker whose first message already names the ticket, model and batch treats it as the kickoff and writes none of its own; anything missing, it takes from the issue and the bullets below, and a missing model from `dispatch`'s table: the issue's build tier and vendor. If the session runs a different model than the kickoff names, switch when the harness allows it (Claude Code `/model`); otherwise carry on and note the model in the PR body. The lead should start the session on the right model so this doesn't come up.
+A lead that starts the worker's session (a new thread or a subagent) puts the kickoff in that first message. A worker whose first message already names the ticket and model treats it as the kickoff and writes none of its own; anything missing, it takes from the issue and the bullets below, and a missing model from `dispatch`'s table: the issue's build tier and vendor. If the session runs a different model than the kickoff names, switch when the harness allows it (Claude Code `/model`); otherwise carry on and note the model in the PR body. The lead should start the session on the right model so this doesn't come up.
 
 Write the kickoff in this order, and keep it under 25 lines:
 
@@ -23,7 +23,7 @@ Issue: <link, one per ticket in a group>. Done when: <the issue's `Done when` li
 Model: <tier, model, effort from dispatch>
 Budget: <path to sheepstack's skills/budget/SKILL.md>. Its limits win over any pack's.
 
-- Work in your own worktree (or the clone `dispatch` gave you), and open or join the batch PR with `ship-pr` (`/sheepstack:ship-pr`, Codex `$sheepstack:ship-pr`). Its body says "Closes <issue link>" for each ticket.
+- Work in your own worktree (or the clone `dispatch` gave you), and open the PR with `ship-pr` (`/sheepstack:ship-pr`, Codex `$sheepstack:ship-pr`). Its body says "Closes <issue link>" for each ticket.
 - Push once per change, not per commit: each push starts CI. After a review, collect every fix before you push. Before each push, commit, then have a T3 subagent (`dispatch`'s table) run the repo's fast checks on the diff, each once, and return only what failed: the ones its `AGENTS.md` names, else types, lint and the tests of the files you touched. A clean review is no substitute. Never run a full suite that CI runs.
 - Don't wait for CI: review, then drive the reviewed code, while it runs. When only CI is left, end your turn if its result will wake you, else start one background watch.
 - Anything wrong outside the ticket: `follow-ups` steps 1 and 2 say whether to fix it here or list it (`/sheepstack:follow-ups`, Codex `$sheepstack:follow-ups`). File no issue for it.
@@ -38,4 +38,4 @@ Budget: <path to sheepstack's skills/budget/SKILL.md>. Its limits win over any p
 
 A Codex or Gemini worker that `dispatch` starts only edits: give it the lines above the bullets and none of the bullets, add no check, size list, screenshot or verify step of your own (the lead checks the Done-when list), and end with the ending its worker step gives.
 
-Add only facts the worker can't find in the repo's `AGENTS.md`: the branch to start from and the batch branch for `ship-pr` (neither for a Remote Control or cloud session: it can push only its own branch, so it opens its own PR), a pack skill to run, as its exact call (`/plugin:skill` for Claude Code, `$plugin:skill` for Codex; pstack skills don't auto-load, so also give their path), or a file to read first. Leave out the method. The worker and the packs own that.
+Add only facts the worker can't find in the repo's `AGENTS.md`: the branch to start from (not for a Remote Control or cloud session: it can push only its own branch), a pack skill to run, as its exact call (`/plugin:skill` for Claude Code, `$plugin:skill` for Codex; pstack skills don't auto-load, so also give their path), or a file to read first. Leave out the method. The worker and the packs own that.
