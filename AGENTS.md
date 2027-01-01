@@ -6,7 +6,7 @@ Each skill is a page or less (`skills/skill-graph/graph.py` checks the size and 
 
 ## Merge rule
 
-Every finished PR merges itself.
+No PR here merges itself: every one changes how agents work or what CI runs. A finished PR is marked ready, and the owner merges it or says that this PR may merge.
 
 ## Risky paths
 
