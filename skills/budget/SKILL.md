@@ -19,5 +19,6 @@ These rules win over any pack file a sheepstack skill tells you to follow (every
 - **Skipped pstack pass:** `technical-writing`, which `poteto-mode` runs on PR text. sheepstack's `trim-prose` runs `no-comments` itself.
 - **Owner-only pack skills:** pstack's `sharpen` and `reframe` run only when the owner types them. They deepen a request, which can grow the work after it; ponytail's smallest change stays the default.
 - **No standing work:** start no automations, scheduled tasks or background loops a pack suggests unless the owner asks. The owner-approved tasks sheepstack skills own are listed in sheepstack's `schedules.md`.
+- **Small change** (50 changed lines or fewer outside tests and docs, no `Risky paths` match, no new shared part or kind): the ticket is the plan, and this replaces the order in `feature`, `bugfix`, `review` and `verify`. Open the PR as soon as the code is done. Beside CI run only `review` steps 5c and 6 and one look by the builder: the screens the ticket names, before and after, at the smallest size they show, beside any approved picture, posted as the `verify` comment. No other review step, no verify subagent, no wider comparison.
 
 If a pack step can't run inside these limits, do the smaller version and say what you cut.
